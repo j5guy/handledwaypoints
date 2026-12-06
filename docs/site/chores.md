@@ -25,7 +25,7 @@ Turns count the days the chore actually happens, so a once-a-week chore still pa
 - **Daily**: every day.
 - **Certain days**: tick the days.
 - **Weekly**: once a week (Monday to Sunday). Tick the days it can be done on. It stays on the list on those days until it is done, then is checked off for the rest of the week.
-- **Monthly**: the same, once a calendar month.
+- **Monthly**: once a calendar month. Pick the days of the month it can be done on (1 to 31, or **Last day**), or pick none to allow any day. It stays on the list on those days until it is done, then is checked off for the rest of the month.
 - **Just once**: pick a date. It stays on Today from that day until someone does it.
 
 A repeating chore starts the day you make it. A daily or certain-days chore does not carry over: if it was not done, tomorrow starts clean.
@@ -39,7 +39,7 @@ A repeating chore starts the day you make it. A daily or certain-days chore does
 
 Pick how many points it is worth each time it is done: 1, 2, 3, 5 or 10.
 
-Or choose **Chosen when done**: the number becomes the most it can be worth. Whoever checks it off types how many points they earned, from none up to that number. See [Points and rewards](points).
+Need a different amount? Type it under **Or another number** (0 to 100). It replaces the buttons. See [Points and rewards](points).
 
 ## Changing and deleting
 

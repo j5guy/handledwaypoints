@@ -12,7 +12,8 @@ module.exports = [
         highlights: [
             'Chores can repeat daily, on certain days, weekly or monthly',
             'Choose whether each person does a chore once, or once for the whole house',
-            'Points can be chosen when a chore is done'
+            'Monthly chores can be set to certain days of the month, or any day',
+            'Any number of points, not just the standard ones'
         ]
     },
     {

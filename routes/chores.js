@@ -25,7 +25,7 @@ router.get('/chores', requireHousehold, async (req, res) => {
 
 router.get('/chores/new', requireGrownUp, async (req, res) => {
     const people = await house.people(req.household);
-    const values = { name: '', points: 1, pointsMode: 'fixed', limit: 'day', scope: 'person', freq: 'daily', people: [], mode: 'each', repeat: 'days', days: [0, 1, 2, 3, 4, 5, 6], date: house.today(req.household), dueTime: '' };
+    const values = { name: '', points: 1, limit: 'day', monthDays: [], scope: 'person', freq: 'daily', people: [], mode: 'each', repeat: 'days', days: [0, 1, 2, 3, 4, 5, 6], date: house.today(req.household), dueTime: '' };
     // "Add as a chore" on a request fills the form in from it; the grown-up can change anything before saving.
     const request = await pendingRequest(req, req.query.request);
     if (request) {
@@ -114,14 +114,18 @@ function parseForm(body, people) {
     // `freq` is the form's choice; an older form that only sends `repeat` means once or custom days.
     const freq = ['daily', 'custom', 'weekly', 'monthly', 'once'].includes(body.freq) ? body.freq : (body.repeat === 'once' ? 'once' : 'custom');
     const repeat = freq === 'once' ? 'once' : 'days';
-    const days = freq === 'daily' ? [0, 1, 2, 3, 4, 5, 6] : [...new Set(list(body.days).map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
-    const points = Math.min(100, Math.max(0, Math.round(Number(body.points === undefined || body.points === '' ? 1 : body.points)) || 0));
+    // Daily and monthly chores are not tied to weekdays; weekly and certain-days ones are.
+    const days = freq === 'daily' || freq === 'monthly' ? [0, 1, 2, 3, 4, 5, 6] : [...new Set(list(body.days).map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
+    // The days of the month a monthly chore can be done on (-1 = the last day). None picked = any day of the month.
+    const monthDays = freq === 'monthly' ? [...new Set(list(body.monthDays).map(Number).filter((d) => Number.isInteger(d) && ((d >= 1 && d <= 31) || d === -1)))].sort((a, b) => a - b) : [];
+    // 1, 2, 3, 5 and 10 are on the form; "another number" beats them when it is filled in.
+    const rawPoints = body.pointsOther !== undefined && String(body.pointsOther).trim() !== '' ? body.pointsOther : body.points;
+    const points = Math.min(100, Math.max(0, Math.round(Number(rawPoints === undefined || rawPoints === '' ? 1 : rawPoints)) || 0));
     const limit = freq === 'weekly' ? 'week' : freq === 'monthly' ? 'month' : 'day';
     const scope = repeat === 'days' && body.scope === 'house' ? 'house' : 'person';
-    const pointsMode = body.pointsMode === 'custom' ? 'custom' : 'fixed';
     const dueTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(body.dueTime || '')) ? String(body.dueTime) : '';
     const values = {
-        name: String(body.name || '').trim(), points, people: picked, mode: body.mode === 'turns' && limit === 'day' && scope === 'person' ? 'turns' : 'each', freq, limit, scope, pointsMode,
+        name: String(body.name || '').trim(), points, people: picked, mode: body.mode === 'turns' && limit === 'day' && scope === 'person' ? 'turns' : 'each', freq, limit, scope, monthDays,
         repeat, days, date: String(body.date || ''), dueTime
     };
     const fail = (error) => ({ error, values });
@@ -134,7 +138,7 @@ function parseForm(body, people) {
     return {
         values,
         data: {
-            name: values.name, points, pointsMode, limit, scope, dueTime, people: picked, mode: picked.length > 1 ? values.mode : 'each', repeat,
+            name: values.name, points, limit, scope, monthDays, dueTime, people: picked, mode: picked.length > 1 ? values.mode : 'each', repeat,
             days: repeat === 'days' ? days : [], date: repeat === 'once' ? values.date : ''
         }
     };

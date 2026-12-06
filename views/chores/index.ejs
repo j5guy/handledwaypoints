@@ -34,7 +34,7 @@
                     <% r.who.forEach((p) => { %><span class="avatar sm pc-<%= p.color %>" title="<%= p.name %>"><%- face(p) %></span><% }) %>
                 <% } %>
             </span>
-            <span class="worth"><%- icon('points') %><%= r.chore.pointsMode === 'custom' ? 'up to ' : '' %><%= r.chore.points %></span>
+            <span class="worth"><%- icon('points') %><%= r.chore.points %></span>
         </<%= tag %>>
     </li>
     <% }) %>

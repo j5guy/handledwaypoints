@@ -44,13 +44,9 @@ router.post('/done', requireHousehold, async (req, res) => {
         if (last) await last.deleteOne();
     } else if (!item.done) {
         try {
-            // A chore with "points chosen when done" takes what was typed, from 0 up to the most it is worth.
-            const most = item.chore.points;
-            const asked = Math.round(Number(req.body.points));
-            const earned = item.chore.pointsMode === 'custom' && req.body.points !== undefined && req.body.points !== '' && Number.isFinite(asked) ? Math.min(most, Math.max(0, asked)) : most;
             await Completion.create({
                 household: req.household._id, chore: choreId, choreName: item.chore.name, person: personId,
-                slot, date: key, points: earned
+                slot, date: key, points: item.chore.points
             });
         } catch (err) {
             if (!(err && err.code === 11000)) throw err; // somebody else just did it; that is fine

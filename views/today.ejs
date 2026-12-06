@@ -46,11 +46,10 @@
                         <input type="hidden" name="chore" value="<%= item.chore.id %>">
                         <input type="hidden" name="person" value="<%= row.person.id %>">
                         <% if (item.done) { %><input type="hidden" name="undo" value="1"><% } %>
-                        <% if (!item.done && item.chore.pointsMode === 'custom') { %><label class="custompts">Points <input type="number" name="points" min="0" max="<%= item.chore.points %>" value="<%= item.chore.points %>" inputmode="numeric" aria-label="Points for <%= item.chore.name %>"></label><% } %>
                         <button class="chore <%= item.done ? 'done' : '' %>" aria-pressed="<%= item.done %>">
                             <span class="check"><%- icon('check') %></span>
                             <span class="name"><%= item.chore.name %></span>
-                            <% if (item.done && item.completion) { %><span class="worth"><%- icon('points') %><%= item.completion.points %></span><% } else if (item.chore.points) { %><span class="worth"><%- icon('points') %><%= item.chore.pointsMode === 'custom' ? 'up to ' : '' %><%= item.chore.points %></span><% } %>
+                            <% if (item.chore.points) { %><span class="worth"><%- icon('points') %><%= item.chore.points %></span><% } %>
                         </button>
                     </form>
                 </li>
@@ -88,12 +87,11 @@
                 <% } else { %>
                 <div class="chore open">
                     <span class="name"><%= item.chore.name %></span>
-                    <% if (item.chore.points) { %><span class="worth"><%- icon('points') %><%= item.chore.pointsMode === 'custom' ? 'up to ' : '' %><%= item.chore.points %></span><% } %>
+                    <% if (item.chore.points) { %><span class="worth"><%- icon('points') %><%= item.chore.points %></span><% } %>
                 </div>
-                <% if (item.chore.pointsMode === 'custom') { %><label class="custompts">Points <input type="number" id="pts-<%= item.chore.id %>" min="0" max="<%= item.chore.points %>" value="<%= item.chore.points %>" inputmode="numeric" aria-label="Points for <%= item.chore.name %>"></label><% } %>
                 <div class="who" aria-label="Who did it?">
                     <% board.people.forEach((p) => { %>
-                    <form method="post" action="/done" data-ajax <%- item.chore.pointsMode === 'custom' ? 'data-points-from="pts-' + item.chore.id + '"' : '' %>>
+                    <form method="post" action="/done" data-ajax>
                         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                         <input type="hidden" name="chore" value="<%= item.chore.id %>">
                         <input type="hidden" name="person" value="<%= p.id %>">

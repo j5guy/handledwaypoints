@@ -1,8 +1,8 @@
 <%- include('../partials/head') %>
 <%
     const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const pointChoices = [1, 2, 3, 5, 10];
-    if (!pointChoices.includes(values.points)) pointChoices.push(values.points);
+    const standard = [1, 2, 3, 5, 10];
+    const pointChoices = standard;
     const picked = values.people || [];
     const action = chore ? '/chores/' + chore.id : '/chores';
 %>
@@ -52,13 +52,22 @@
             <label class="chip plain"><input type="radio" name="freq" value="<%= f[0] %>" <%= freq === f[0] ? 'checked' : '' %>><span><%= f[1] %></span></label>
             <% }) %>
         </div>
-        <div id="days-field" <%- freq === 'daily' || freq === 'once' ? 'hidden' : '' %>>
+        <div id="days-field" <%- freq === 'custom' || freq === 'weekly' ? '' : 'hidden' %>>
             <div class="chips days" id="days-chips">
                 <% DAYS.forEach((d, i) => { %>
                 <label class="chip plain day"><input type="checkbox" name="days" value="<%= i %>" <%= (values.days || []).includes(i) ? 'checked' : '' %>><span><%= d %></span></label>
                 <% }) %>
             </div>
-            <p class="hint" id="days-hint-weekly" <%- freq === 'weekly' || freq === 'monthly' ? '' : 'hidden' %>>The days it can be done on. It stays on the list on those days until it is done, then is checked off for the rest of the week or month.</p>
+            <p class="hint" id="days-hint-weekly" <%- freq === 'weekly' ? '' : 'hidden' %>>The days it can be done on. It stays on the list on those days until it is done, then is checked off for the rest of the week.</p>
+        </div>
+        <div id="monthdays-field" <%- freq === 'monthly' ? '' : 'hidden' %>>
+            <div class="chips days monthdays">
+                <% for (let d = 1; d <= 31; d++) { %>
+                <label class="chip plain day"><input type="checkbox" name="monthDays" value="<%= d %>" <%= (values.monthDays || []).includes(d) ? 'checked' : '' %>><span><%= d %></span></label>
+                <% } %>
+                <label class="chip plain day wide"><input type="checkbox" name="monthDays" value="-1" <%= (values.monthDays || []).includes(-1) ? 'checked' : '' %>><span>Last day</span></label>
+            </div>
+            <p class="hint">Pick the days of the month it can be done on, or none to allow any day. It stays on the list on those days until it is done, then is checked off for the rest of the month.</p>
         </div>
         <div id="date-field" <%- freq === 'once' ? '' : 'hidden' %>>
             <input type="date" name="date" value="<%= values.date %>">
@@ -81,17 +90,15 @@
     </label>
 
     <fieldset>
-        <legend><%= values.pointsMode === 'custom' ? 'Most points' : 'Points' %></legend>
+        <legend>Points</legend>
         <div class="chips">
             <% pointChoices.forEach((n) => { %>
             <label class="chip plain"><input type="radio" name="points" value="<%= n %>" <%= Number(values.points) === n ? 'checked' : '' %>><span><%= n %></span></label>
             <% }) %>
         </div>
-        <div class="chips">
-            <label class="chip plain"><input type="radio" name="pointsMode" value="fixed" <%= values.pointsMode !== 'custom' ? 'checked' : '' %>><span>Always this many</span></label>
-            <label class="chip plain"><input type="radio" name="pointsMode" value="custom" <%= values.pointsMode === 'custom' ? 'checked' : '' %>><span>Chosen when done</span></label>
-        </div>
-        <p class="hint">Chosen when done: whoever checks it off types how many points, from none up to the number above.</p>
+        <label>Or another number
+            <input type="number" name="pointsOther" id="points-other" min="0" max="100" inputmode="numeric" value="<%= standard.includes(Number(values.points)) ? '' : values.points %>" placeholder="e.g. 25">
+        </label>
     </fieldset>
 
     <div class="actions">

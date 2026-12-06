@@ -29,14 +29,6 @@
     document.addEventListener('submit', function (e) {
         var form = e.target;
         if (!(form instanceof HTMLFormElement)) return;
-        // "Who did it?" on a chore with points chosen when done: take the number typed next to it.
-        var from = form.getAttribute('data-points-from');
-        if (from) {
-            var typed = document.getElementById(from);
-            var hidden = form.querySelector('input[name="points"]');
-            if (!hidden) { hidden = document.createElement('input'); hidden.type = 'hidden'; hidden.name = 'points'; form.appendChild(hidden); }
-            if (typed) hidden.value = typed.value;
-        }
         var confirmText = form.getAttribute('data-confirm');
         if (confirmText && !window.confirm(confirmText)) { e.preventDefault(); return; }
         if (!form.hasAttribute('data-ajax') || !window.fetch) return;
@@ -73,19 +65,30 @@
     }
     var choreForm = document.getElementById('chore-form');
     if (choreForm) {
-        var days = document.getElementById('days-chips');
+        var days = document.getElementById('days-field');
         var date = document.getElementById('date-field');
         var scope = document.getElementById('scope-field');
+        var monthDays = document.getElementById('monthdays-field');
         var hintWeekly = document.getElementById('days-hint-weekly');
         var syncWhen = function () {
             var picked = choreForm.querySelector('input[name="freq"]:checked');
             var f = picked ? picked.value : 'daily';
-            if (days) days.hidden = f === 'daily' || f === 'once';
+            if (days) days.hidden = f !== 'custom' && f !== 'weekly';
+            if (monthDays) monthDays.hidden = f !== 'monthly';
             if (date) date.hidden = f !== 'once';
             if (scope) scope.hidden = f === 'once';
-            if (hintWeekly) hintWeekly.hidden = f !== 'weekly' && f !== 'monthly';
+            if (hintWeekly) hintWeekly.hidden = f !== 'weekly';
         };
         choreForm.addEventListener('change', function (e) { if (e.target && e.target.name === 'freq') syncWhen(); });
+        // Points: the standard buttons and "another number" take turns.
+        var other = document.getElementById('points-other');
+        if (other) {
+            other.addEventListener('input', function () {
+                if (other.value === '') return;
+                Array.prototype.forEach.call(choreForm.querySelectorAll('input[name="points"]'), function (r) { r.checked = false; });
+            });
+            choreForm.addEventListener('change', function (e) { if (e.target && e.target.name === 'points') other.value = ''; });
+        }
         syncWhen();
     }
 

@@ -10,7 +10,7 @@ const schedule = require('./schedule');
 
 const plainPerson = (p) => ({ id: String(p._id), name: p.name, color: p.color, avatar: avatarUrl(p), grownUp: !!p.grownUp, email: p.email || '' });
 const plainChore = (c) => ({
-    id: String(c._id), name: c.name, points: c.points, people: (c.people || []).map(String), mode: c.mode, pointsMode: c.pointsMode || 'fixed', limit: c.limit || 'day', scope: c.scope || 'person', freq: schedule.freqOf(c),
+    id: String(c._id), name: c.name, points: c.points, people: (c.people || []).map(String), mode: c.mode, monthDays: c.monthDays || [], limit: c.limit || 'day', scope: c.scope || 'person', freq: schedule.freqOf(c),
     repeat: c.repeat, days: c.days || [], date: c.date || '', startDate: c.startDate, dueTime: c.dueTime || ''
 });
 const plainCompletion = (c) => ({

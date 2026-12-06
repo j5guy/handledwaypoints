@@ -5,9 +5,10 @@ Handled Waypoints — Release Notes
 -----
 How often a chore can be done, and points chosen when done.
 - `Chore.limit` ('day' | 'week' | 'month') and `Chore.scope` ('person' | 'house'): the form's **Repeats** is Daily / Certain days / Weekly / Monthly / Just once (`freq`, turned into repeat, days and limit by `parseForm`; an older form sending only `repeat` still works), and **Counts for** is each person or the whole house. `schedule.buildDay` counts a completion anywhere in the chore's day/week/month as done (for the house scope, by anyone); `POST /done` undo removes that completion. `schedule.freqOf` gives the form choice back.
-- `Chore.pointsMode` ('fixed' | 'custom'): with custom, `points` is the most; Today shows a number box (for Anyone chores one box shared by the "who did it" buttons via `data-points-from`) and the server holds it between 0 and the most.
-- Tests: 84.
-Upgrade: nothing to do; existing chores are daily/certain days, each person, fixed points.
+- `Chore.monthDays` (1-31, -1 = last day; empty = any day): a monthly chore shows only on those dates until done that month. The Repeats choice for Monthly shows a day-of-month picker; Weekly and Certain days show the weekday picker; Daily shows neither.
+- Points: the form keeps 1, 2, 3, 5, 10 and adds **Or another number** (`pointsOther`, 0-100), which wins when filled in.
+- Tests: 85.
+Upgrade: nothing to do; existing chores are daily/certain days, each person.
 
 0.5.3
 -----

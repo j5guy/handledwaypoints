@@ -211,27 +211,33 @@ test('check a chore off, see points, undo it, and a double tap counts once', asy
     assert.doesNotMatch((await b.get('/')).text, /All done!/);
 });
 
-test('chores with a weekly limit and points chosen when done', async () => {
+test('weekly and monthly chores, and points beyond the standard ones', async () => {
     const b = await newHouse('weekly');
     const mia = await addPerson(b, 'Mia', 'pink');
-    await b.post('/chores', { name: 'Mow', people: String(mia._id), freq: 'weekly', days: ['0', '1', '2', '3', '4', '5', '6'], points: '10', pointsMode: 'custom', scope: 'person' });
+    await b.post('/chores', { name: 'Mow', people: String(mia._id), freq: 'weekly', days: ['0', '1', '2', '3', '4', '5', '6'], points: '1', pointsOther: '25', scope: 'person' });
     const chore = await models().Chore.findOne({ name: 'Mow' }).lean();
     assert.equal(chore.limit, 'week');
-    assert.equal(chore.pointsMode, 'custom');
+    assert.equal(chore.points, 25);
     assert.match((await b.get('/chores')).text, /Once a week/);
-    assert.match((await b.get('/chores')).text, /up to 10/);
     const { Completion } = models();
     const fields = { chore: String(chore._id), person: String(mia._id) };
-    // More than the most is held at the most; it counts once even tapped again.
-    await b.post('/done', { ...fields, points: '99' });
-    await b.post('/done', { ...fields, points: '2' });
+    // It counts once even tapped again, earns the custom number, and undo takes it back.
+    await b.post('/done', fields);
+    await b.post('/done', fields);
     const rows = await Completion.find({ chore: chore._id }).lean();
     assert.equal(rows.length, 1);
-    assert.equal(rows[0].points, 10);
+    assert.equal(rows[0].points, 25);
     await b.post('/done', { ...fields, undo: '1' });
     assert.equal(await Completion.countDocuments({ chore: chore._id }), 0);
-    await b.post('/done', { ...fields, points: '4' });
-    assert.equal((await Completion.findOne({ chore: chore._id }).lean()).points, 4);
+
+    // Monthly on chosen days of the month (and the last day).
+    await b.post('/chores', { name: 'Bills', freq: 'monthly', monthDays: ['1', '15', '-1'], points: '5', scope: 'house' });
+    const bills = await models().Chore.findOne({ name: 'Bills' }).lean();
+    assert.deepEqual(bills.monthDays, [-1, 1, 15]);
+    assert.equal(bills.limit, 'month');
+    assert.match((await b.get('/chores')).text, /Once a month \(1st, 15th, last day\), once for the house/);
+    const edit = (await b.get(`/chores/${bills._id}`)).text;
+    assert.match(edit, /name="monthDays" value="15" checked/);
 });
 
 test('a chore that is not on today\'s list cannot be checked off', async () => {

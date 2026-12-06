@@ -19,6 +19,12 @@ const MAX_ROTATION_LOOKBACK = 4000;
 function isScheduled(chore, key) {
     if (chore.repeat === 'once') return key >= chore.date;
     if (chore.startDate && key < chore.startDate) return false;
+    if (chore.limit === 'month') {
+        const picked = chore.monthDays || [];
+        if (!picked.length) return true;
+        const isLast = dates.addDays(key, 1).slice(8) === '01';
+        return picked.includes(Number(key.slice(8))) || (isLast && picked.includes(-1));
+    }
     return (chore.days || []).includes(dates.weekday(key));
 }
 
@@ -112,9 +118,17 @@ function describeRepeat(chore) {
     const who = chore.scope === 'house' ? ', once for the house' : '';
     if (chore.limit === 'week' || chore.limit === 'month') {
         const base = chore.limit === 'week' ? 'Once a week' : 'Once a month';
+        if (chore.limit === 'month') return (chore.monthDays && chore.monthDays.length ? `${base} (${describeMonthDays(chore.monthDays)})` : base) + who;
         return (every === 'Every day' ? base : `${base} (${every})`) + who;
     }
     return every + who;
+}
+
+// "1st, 15th, last day"
+function describeMonthDays(days) {
+    const nth = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th')}`;
+    const sorted = [...days].sort((a, b) => (a === -1 ? 99 : a) - (b === -1 ? 99 : b));
+    return sorted.map((d) => (d === -1 ? 'last day' : nth(d))).join(', ');
 }
 
 // Which choice on the form a chore is: daily, custom days, weekly, monthly or just once.

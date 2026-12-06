@@ -158,9 +158,22 @@ test('once for each person, or once for the whole house', () => {
     assert.deepEqual(day.rows.map((r) => r.items[0] && r.items[0].done), [true, true, undefined]);
 });
 
+test('monthly chores on chosen days of the month', () => {
+    const onDays = chore({ limit: 'month', monthDays: [1, 15, -1] });
+    const on = (key) => schedule.buildDay({ chores: [onDays], people, completions: [], key }).anyone.length === 1;
+    assert.equal(on('2026-12-01'), true);
+    assert.equal(on('2026-12-15'), true);
+    assert.equal(on('2026-12-31'), true); // last day
+    assert.equal(on('2026-12-30'), false);
+    assert.equal(on('2027-02-28'), true); // last day of a short month
+    assert.equal(schedule.buildDay({ chores: [chore({ limit: 'month' })], people, completions: [], key: '2026-12-09' }).anyone.length, 1); // any day
+    assert.equal(schedule.describeRepeat(onDays), 'Once a month (1st, 15th, last day)');
+    assert.equal(schedule.describeRepeat(chore({ limit: 'month', monthDays: [2, 3, 11, 22] })), 'Once a month (2nd, 3rd, 11th, 22nd)');
+});
+
 test('describing how a chore repeats', () => {
     assert.equal(schedule.describeRepeat(chore({ limit: 'week' })), 'Once a week');
-    assert.equal(schedule.describeRepeat(chore({ limit: 'month', scope: 'house', days: [6, 0] })), 'Once a month (Weekends), once for the house');
+    assert.equal(schedule.describeRepeat(chore({ limit: 'month', scope: 'house', days: [6, 0] })), 'Once a month, once for the house');
     assert.equal(schedule.freqOf(chore({})), 'daily');
     assert.equal(schedule.freqOf(chore({ days: [1] })), 'custom');
     assert.equal(schedule.freqOf(chore({ limit: 'month' })), 'monthly');
