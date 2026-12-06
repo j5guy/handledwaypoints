@@ -30,7 +30,7 @@
         <tbody>
             <% users.forEach((u) => { %>
             <tr>
-                <td><strong><%= u.displayName || u.username %></strong><% if (u.isAdmin) { %> <b class="badge">admin</b><% } %><span class="muted small"><%= u.username %><%= u.email ? ' · ' + u.email : '' %></span></td>
+                <td><strong><%= u.displayName || u.username %></strong><% if (u.isAdmin) { %> <b class="badge">admin</b><% } %><span class="muted small"><%= u.username %><%= u.email ? ' Â· ' + u.email : '' %></span></td>
                 <td class="hide-sm"><%= u.house ? u.house.name : 'none' %></td>
                 <td class="hide-sm"><%= u.lastSignIn ? new Date(u.lastSignIn).toLocaleDateString() : 'never' %></td>
                 <td class="num"><button type="button" class="btn ghost small" data-open="user-<%= u._id %>">Edit</button></td>
@@ -47,7 +47,7 @@
             <strong class="grow"><%= u.displayName || u.username %></strong>
             <button type="button" class="btn ghost small" data-close>Close</button>
         </div>
-        <p class="muted small">Signs in as <%= u.username %> · <%= u.lastSignIn ? 'last in ' + new Date(u.lastSignIn).toLocaleDateString() : 'never signed in' %></p>
+        <p class="muted small">Signs in as <%= u.username %> Â· <%= u.lastSignIn ? 'last in ' + new Date(u.lastSignIn).toLocaleDateString() : 'never signed in' %></p>
         <form class="stack" method="post" action="/admin/users/<%= u._id %>/edit">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <label>Display name <input name="displayName" value="<%= u.displayName || u.username %>" maxlength="40" required></label>

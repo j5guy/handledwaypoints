@@ -25,12 +25,13 @@ router.get('/chores', requireHousehold, async (req, res) => {
 
 router.get('/chores/new', requireGrownUp, async (req, res) => {
     const people = await house.people(req.household);
-    const values = { name: '', points: 1, people: [], mode: 'each', repeat: 'days', days: [0, 1, 2, 3, 4, 5, 6], date: house.today(req.household), dueTime: '' };
+    const values = { name: '', points: 1, pointsMode: 'fixed', limit: 'day', scope: 'person', freq: 'daily', people: [], mode: 'each', repeat: 'days', days: [0, 1, 2, 3, 4, 5, 6], date: house.today(req.household), dueTime: '' };
     // "Add as a chore" on a request fills the form in from it; the grown-up can change anything before saving.
     const request = await pendingRequest(req, req.query.request);
     if (request) {
         values.name = request.name;
         values.repeat = request.repeat;
+        values.freq = request.repeat === 'once' ? 'once' : (request.days.length === 7 || !request.days.length ? 'daily' : 'custom');
         if (request.repeat === 'once') { values.date = request.date || values.date; values.people = [String(request.person)]; } else if (request.days.length) values.days = request.days;
     }
     res.render('chores/form', { title: 'New chore', tab: 'chores', people, chore: null, error: null, values, request });
@@ -110,12 +111,17 @@ const list = (v) => [].concat(v === undefined ? [] : v).map(String);
 function parseForm(body, people) {
     const ids = new Set(people.map((p) => p.id));
     const picked = [...new Set(list(body.people).filter((id) => ids.has(id)))];
-    const repeat = body.repeat === 'once' ? 'once' : 'days';
-    const days = [...new Set(list(body.days).map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
+    // `freq` is the form's choice; an older form that only sends `repeat` means once or custom days.
+    const freq = ['daily', 'custom', 'weekly', 'monthly', 'once'].includes(body.freq) ? body.freq : (body.repeat === 'once' ? 'once' : 'custom');
+    const repeat = freq === 'once' ? 'once' : 'days';
+    const days = freq === 'daily' ? [0, 1, 2, 3, 4, 5, 6] : [...new Set(list(body.days).map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
     const points = Math.min(100, Math.max(0, Math.round(Number(body.points === undefined || body.points === '' ? 1 : body.points)) || 0));
+    const limit = freq === 'weekly' ? 'week' : freq === 'monthly' ? 'month' : 'day';
+    const scope = repeat === 'days' && body.scope === 'house' ? 'house' : 'person';
+    const pointsMode = body.pointsMode === 'custom' ? 'custom' : 'fixed';
     const dueTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(body.dueTime || '')) ? String(body.dueTime) : '';
     const values = {
-        name: String(body.name || '').trim(), points, people: picked, mode: body.mode === 'turns' ? 'turns' : 'each',
+        name: String(body.name || '').trim(), points, people: picked, mode: body.mode === 'turns' && limit === 'day' && scope === 'person' ? 'turns' : 'each', freq, limit, scope, pointsMode,
         repeat, days, date: String(body.date || ''), dueTime
     };
     const fail = (error) => ({ error, values });
@@ -128,7 +134,7 @@ function parseForm(body, people) {
     return {
         values,
         data: {
-            name: values.name, points, dueTime, people: picked, mode: picked.length > 1 ? values.mode : 'each', repeat,
+            name: values.name, points, pointsMode, limit, scope, dueTime, people: picked, mode: picked.length > 1 ? values.mode : 'each', repeat,
             days: repeat === 'days' ? days : [], date: repeat === 'once' ? values.date : ''
         }
     };

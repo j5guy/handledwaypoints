@@ -49,6 +49,9 @@ function daysBetween(a, b) { return Math.round((toUtc(b) - toUtc(a)) / DAY_MS); 
 // Weeks run Monday to Sunday.
 function weekStart(key) { return addDays(key, -((weekday(key) + 6) % 7)); }
 
+// The first day of the month `key` is in.
+function monthStart(key) { return `${key.slice(0, 8)}01`; }
+
 function parts(key) {
     const m = KEY_RE.exec(key);
     return { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) };
@@ -80,4 +83,4 @@ function clock(hhmm) {
     return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
 }
 
-module.exports = { minutesOfDay, clock, DAY_NAMES, DAY_SHORT, isDayKey, dayKey, isTimeZone, weekday, addDays, daysBetween, weekStart, longDate, shortDate };
+module.exports = { minutesOfDay, clock, DAY_NAMES, DAY_SHORT, isDayKey, dayKey, isTimeZone, weekday, addDays, daysBetween, weekStart, monthStart, longDate, shortDate };

@@ -132,3 +132,36 @@ test('describeRepeat reads like a person would say it', () => {
     assert.equal(schedule.describeRepeat(chore({ days: [1, 3, 5] })), 'Mon, Wed, Fri');
     assert.equal(schedule.describeRepeat(chore({ repeat: 'once', date: SAT, days: [] })), 'Once, Sat, Dec 5');
 });
+
+test('weekly and monthly chores: done once, they stay done for the rest of the week or month', () => {
+    const weekly = chore({ limit: 'week' });
+    const mon = '2026-11-30';
+    const before = schedule.buildDay({ chores: [weekly], people, completions: [], key: SAT });
+    assert.equal(before.anyone[0].done, false);
+    const after = schedule.buildDay({ chores: [weekly], people, completions: [done('c1', 'mia', mon, 'any')], key: SAT });
+    assert.equal(after.anyone[0].done, true);
+    // The week before does not count, and neither does the week after.
+    assert.equal(schedule.buildDay({ chores: [weekly], people, completions: [done('c1', 'mia', '2026-11-29', 'any')], key: SAT }).anyone[0].done, false);
+    assert.equal(schedule.buildDay({ chores: [weekly], people, completions: [done('c1', 'mia', mon, 'any')], key: '2026-12-07' }).anyone[0].done, false);
+    const monthly = chore({ limit: 'month' });
+    assert.equal(schedule.buildDay({ chores: [monthly], people, completions: [done('c1', 'mia', '2026-12-01', 'any')], key: '2026-12-28' }).anyone[0].done, true);
+    assert.equal(schedule.buildDay({ chores: [monthly], people, completions: [done('c1', 'mia', '2026-11-30', 'any')], key: '2026-12-01' }).anyone[0].done, false);
+});
+
+test('once for each person, or once for the whole house', () => {
+    const each = chore({ limit: 'week', people: ['mia', 'sam'] });
+    const mine = [done('c1', 'mia', '2026-12-01')];
+    let day = schedule.buildDay({ chores: [each], people, completions: mine, key: SAT });
+    assert.deepEqual(day.rows.map((r) => r.items[0] && r.items[0].done), [true, false, undefined]);
+    const house = chore({ limit: 'week', scope: 'house', people: ['mia', 'sam'] });
+    day = schedule.buildDay({ chores: [house], people, completions: mine, key: SAT });
+    assert.deepEqual(day.rows.map((r) => r.items[0] && r.items[0].done), [true, true, undefined]);
+});
+
+test('describing how a chore repeats', () => {
+    assert.equal(schedule.describeRepeat(chore({ limit: 'week' })), 'Once a week');
+    assert.equal(schedule.describeRepeat(chore({ limit: 'month', scope: 'house', days: [6, 0] })), 'Once a month (Weekends), once for the house');
+    assert.equal(schedule.freqOf(chore({})), 'daily');
+    assert.equal(schedule.freqOf(chore({ days: [1] })), 'custom');
+    assert.equal(schedule.freqOf(chore({ limit: 'month' })), 'monthly');
+});

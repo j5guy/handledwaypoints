@@ -33,6 +33,15 @@ function turnsSoFar(chore, key) {
     return n;
 }
 
+// The first day of the day, week or month a repeating chore is being counted in, or '' for a just-once chore.
+function periodStart(chore, key) {
+    if (!chore || chore.repeat === 'once') return '';
+    if (chore.limit === 'day' || !chore.limit) return key;
+    if (chore.limit === 'week') return dates.weekStart(key);
+    if (chore.limit === 'month') return dates.monthStart(key);
+    return '';
+}
+
 // People who have this chore on `key`, in the order the chore lists them. Empty means "anyone".
 function assignees(chore, peopleById, key) {
     const live = (chore.people || []).filter((id) => peopleById.has(id));
@@ -49,11 +58,24 @@ function assignees(chore, peopleById, key) {
 function buildDay({ chores, people, completions, key }) {
     const peopleById = new Map(people.map((p) => [p.id, p]));
     const todays = new Map();      // slot key -> completion for today
+    const periods = new Map();     // slot key -> completion in this day, week or month (the chore's own period)
+    const shared = new Map();      // chore id -> completion in its period (for chores where one person covers everyone)
     const everDone = new Set();    // chores done on any day up to today (hides finished one-off chores)
+    const byId = new Map(chores.map((c) => [c.id, c]));
     for (const c of completions) {
         if (c.date === key) todays.set(`${c.chore}|${c.slot}`, c);
         if (c.date <= key) everDone.add(c.chore);
+        const from = periodStart(byId.get(c.chore), key);
+        if (from && c.date >= from && c.date <= key) {
+            periods.set(`${c.chore}|${c.slot}`, c);
+            shared.set(c.chore, c);
+        }
     }
+    // The completion that counts for this chore and slot: today's, or one earlier in its week or month.
+    const found = (chore, slot) => {
+        if (chore.repeat !== 'once' && chore.scope === 'house') return shared.get(chore.id) || null;
+        return todays.get(`${chore.id}|${slot}`) || periods.get(`${chore.id}|${slot}`) || null;
+    };
     const rows = people.map((person) => ({ person, items: [] }));
     const rowById = new Map(rows.map((r) => [r.person.id, r]));
     const anyone = [];
@@ -66,12 +88,12 @@ function buildDay({ chores, people, completions, key }) {
 
         const who = assignees(chore, peopleById, key);
         if (!who.length) {
-            const completion = todays.get(`${chore.id}|any`) || null;
+            const completion = found(chore, 'any');
             anyone.push({ chore, done: !!completion, completion, by: completion ? peopleById.get(completion.person) || null : null });
             continue;
         }
         for (const id of who) {
-            const completion = todays.get(`${chore.id}|${id}`) || null;
+            const completion = found(chore, id);
             rowById.get(id).items.push({ chore, done: !!completion, completion });
         }
     }
@@ -86,6 +108,24 @@ function buildDay({ chores, people, completions, key }) {
 // "Every day", "Weekdays", "Mon, Wed, Fri", "Once, Sat, Dec 5"
 function describeRepeat(chore) {
     if (chore.repeat === 'once') return `Once, ${dates.shortDate(chore.date)}`;
+    const every = describeDays(chore);
+    const who = chore.scope === 'house' ? ', once for the house' : '';
+    if (chore.limit === 'week' || chore.limit === 'month') {
+        const base = chore.limit === 'week' ? 'Once a week' : 'Once a month';
+        return (every === 'Every day' ? base : `${base} (${every})`) + who;
+    }
+    return every + who;
+}
+
+// Which choice on the form a chore is: daily, custom days, weekly, monthly or just once.
+function freqOf(chore) {
+    if (chore.repeat === 'once') return 'once';
+    if (chore.limit === 'week') return 'weekly';
+    if (chore.limit === 'month') return 'monthly';
+    return new Set(chore.days || []).size === 7 ? 'daily' : 'custom';
+}
+
+function describeDays(chore) {
     const days = [...new Set(chore.days || [])].sort((a, b) => a - b);
     if (days.length === 7) return 'Every day';
     if (days.length === 5 && [1, 2, 3, 4, 5].every((d) => days.includes(d))) return 'Weekdays';
@@ -93,4 +133,4 @@ function describeRepeat(chore) {
     return days.map((d) => dates.DAY_SHORT[d]).join(', ');
 }
 
-module.exports = { isScheduled, turnsSoFar, assignees, buildDay, describeRepeat };
+module.exports = { freqOf, periodStart, isScheduled, turnsSoFar, assignees, buildDay, describeRepeat };

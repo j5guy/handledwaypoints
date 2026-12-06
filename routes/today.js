@@ -1,6 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const Completion = require('../models/completion');
+const schedule = require('../services/schedule');
 const house = require('../services/house');
 const dates = require('../services/dates');
 const { requireHousehold } = require('../middleware/house');
@@ -35,12 +36,21 @@ router.post('/done', requireHousehold, async (req, res) => {
     const slot = mine ? personId : 'any';
 
     if (req.body.undo === '1') {
-        await Completion.deleteOne({ household: req.household._id, chore: choreId, slot, date: key });
+        // A weekly or monthly chore may have been done on an earlier day of this week or month: take that one back.
+        const from = schedule.periodStart(item.chore, key) || key;
+        const find = { household: req.household._id, chore: choreId, date: { $gte: from, $lte: key } };
+        if (!(item.chore.repeat !== 'once' && item.chore.scope === 'house')) find.slot = slot;
+        const last = await Completion.findOne(find).sort({ date: -1 });
+        if (last) await last.deleteOne();
     } else if (!item.done) {
         try {
+            // A chore with "points chosen when done" takes what was typed, from 0 up to the most it is worth.
+            const most = item.chore.points;
+            const asked = Math.round(Number(req.body.points));
+            const earned = item.chore.pointsMode === 'custom' && req.body.points !== undefined && req.body.points !== '' && Number.isFinite(asked) ? Math.min(most, Math.max(0, asked)) : most;
             await Completion.create({
                 household: req.household._id, chore: choreId, choreName: item.chore.name, person: personId,
-                slot, date: key, points: item.chore.points
+                slot, date: key, points: earned
             });
         } catch (err) {
             if (!(err && err.code === 11000)) throw err; // somebody else just did it; that is fine

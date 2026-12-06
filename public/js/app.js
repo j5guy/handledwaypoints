@@ -29,6 +29,14 @@
     document.addEventListener('submit', function (e) {
         var form = e.target;
         if (!(form instanceof HTMLFormElement)) return;
+        // "Who did it?" on a chore with points chosen when done: take the number typed next to it.
+        var from = form.getAttribute('data-points-from');
+        if (from) {
+            var typed = document.getElementById(from);
+            var hidden = form.querySelector('input[name="points"]');
+            if (!hidden) { hidden = document.createElement('input'); hidden.type = 'hidden'; hidden.name = 'points'; form.appendChild(hidden); }
+            if (typed) hidden.value = typed.value;
+        }
         var confirmText = form.getAttribute('data-confirm');
         if (confirmText && !window.confirm(confirmText)) { e.preventDefault(); return; }
         if (!form.hasAttribute('data-ajax') || !window.fetch) return;
@@ -67,13 +75,17 @@
     if (choreForm) {
         var days = document.getElementById('days-chips');
         var date = document.getElementById('date-field');
+        var scope = document.getElementById('scope-field');
+        var hintWeekly = document.getElementById('days-hint-weekly');
         var syncWhen = function () {
-            var once = choreForm.querySelector('input[name="repeat"]:checked');
-            var isOnce = !!once && once.value === 'once';
-            if (days) days.hidden = isOnce;
-            if (date) date.hidden = !isOnce;
+            var picked = choreForm.querySelector('input[name="freq"]:checked');
+            var f = picked ? picked.value : 'daily';
+            if (days) days.hidden = f === 'daily' || f === 'once';
+            if (date) date.hidden = f !== 'once';
+            if (scope) scope.hidden = f === 'once';
+            if (hintWeekly) hintWeekly.hidden = f !== 'weekly' && f !== 'monthly';
         };
-        choreForm.addEventListener('change', function (e) { if (e.target && e.target.name === 'repeat') syncWhen(); });
+        choreForm.addEventListener('change', function (e) { if (e.target && e.target.name === 'freq') syncWhen(); });
         syncWhen();
     }
 

@@ -8,6 +8,14 @@
 // `notes`: optional fuller write-up, [{ title, text }] — plain text, no HTML.
 module.exports = [
     {
+        version: 'v0.6.0',
+        highlights: [
+            'Chores can repeat daily, on certain days, weekly or monthly',
+            'Choose whether each person does a chore once, or once for the whole house',
+            'Points can be chosen when a chore is done'
+        ]
+    },
+    {
         version: 'v0.5.3',
         highlights: ['Directory users is now a table, with Edit opening a pop-up']
     },

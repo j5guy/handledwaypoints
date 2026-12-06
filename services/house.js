@@ -10,7 +10,7 @@ const schedule = require('./schedule');
 
 const plainPerson = (p) => ({ id: String(p._id), name: p.name, color: p.color, avatar: avatarUrl(p), grownUp: !!p.grownUp, email: p.email || '' });
 const plainChore = (c) => ({
-    id: String(c._id), name: c.name, points: c.points, people: (c.people || []).map(String), mode: c.mode,
+    id: String(c._id), name: c.name, points: c.points, people: (c.people || []).map(String), mode: c.mode, pointsMode: c.pointsMode || 'fixed', limit: c.limit || 'day', scope: c.scope || 'person', freq: schedule.freqOf(c),
     repeat: c.repeat, days: c.days || [], date: c.date || '', startDate: c.startDate, dueTime: c.dueTime || ''
 });
 const plainCompletion = (c) => ({
@@ -38,10 +38,18 @@ function today(house, now = new Date()) {
 async function board(house, key) {
     const [ppl, chs] = await Promise.all([people(house), chores(house)]);
     const onceIds = chs.filter((c) => c.repeat === 'once').map((c) => c.id);
-    // Today's completions, plus any earlier ones for one-off chores (a finished one-off should not come back).
+    const weekIds = chs.filter((c) => c.repeat !== 'once' && c.limit === 'week').map((c) => c.id);
+    const monthIds = chs.filter((c) => c.repeat !== 'once' && c.limit === 'month').map((c) => c.id);
+    // Today's completions, plus any earlier ones for one-off chores (a finished one-off should not come back) and for
+    // weekly and monthly chores (done once already this week or month).
     const rows = await Completion.find({
         household: house._id,
-        $or: [{ date: key }, ...(onceIds.length ? [{ chore: { $in: onceIds }, date: { $lte: key } }] : [])]
+        $or: [
+            { date: key },
+            ...(onceIds.length ? [{ chore: { $in: onceIds }, date: { $lte: key } }] : []),
+            ...(weekIds.length ? [{ chore: { $in: weekIds }, date: { $gte: dates.weekStart(key), $lte: key } }] : []),
+            ...(monthIds.length ? [{ chore: { $in: monthIds }, date: { $gte: dates.monthStart(key), $lte: key } }] : [])
+        ]
     }).lean();
     const completions = rows.map(plainCompletion);
     return { key, people: ppl, chores: chs, ...schedule.buildDay({ chores: chs, people: ppl, completions, key }) };

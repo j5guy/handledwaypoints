@@ -20,16 +20,26 @@ The name, for example "Feed the cat".
 
 Turns count the days the chore actually happens, so a once-a-week chore still passes from person to person.
 
-## When
+## Repeats
 
-- **Repeats**: tick the days. All seven is every day.
+- **Daily**: every day.
+- **Certain days**: tick the days.
+- **Weekly**: once a week (Monday to Sunday). Tick the days it can be done on. It stays on the list on those days until it is done, then is checked off for the rest of the week.
+- **Monthly**: the same, once a calendar month.
 - **Just once**: pick a date. It stays on Today from that day until someone does it.
 
-A repeating chore starts the day you make it. Nothing carries over: if it was not done, tomorrow starts clean.
+A repeating chore starts the day you make it. A daily or certain-days chore does not carry over: if it was not done, tomorrow starts clean.
+
+## Counts for
+
+- **Each person**: everyone it is for can do it once a day, week or month (whichever it repeats by). "Mow the lawn, weekly, each person" is done separately for each person it is for.
+- **The whole house**: once one person has done it, it is done for everyone. "Water the plants, weekly, whole house."
 
 ## Points
 
-Pick how many points it is worth each time it is done: 1, 2, 3, 5 or 10. See [Points and rewards](points).
+Pick how many points it is worth each time it is done: 1, 2, 3, 5 or 10.
+
+Or choose **Chosen when done**: the number becomes the most it can be worth. Whoever checks it off types how many points they earned, from none up to that number. See [Points and rewards](points).
 
 ## Changing and deleting
 

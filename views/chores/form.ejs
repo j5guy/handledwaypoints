@@ -45,20 +45,34 @@
     </fieldset>
 
     <fieldset>
-        <legend>When</legend>
+        <legend>Repeats</legend>
+        <% const freq = values.freq || (values.repeat === 'once' ? 'once' : 'daily'); %>
         <div class="chips">
-            <label class="chip plain"><input type="radio" name="repeat" value="days" <%= values.repeat !== 'once' ? 'checked' : '' %>><span>Repeats</span></label>
-            <label class="chip plain"><input type="radio" name="repeat" value="once" <%= values.repeat === 'once' ? 'checked' : '' %>><span>Just once</span></label>
-        </div>
-        <div class="chips days" id="days-chips" <%- values.repeat === 'once' ? 'hidden' : '' %>>
-            <% DAYS.forEach((d, i) => { %>
-            <label class="chip plain day"><input type="checkbox" name="days" value="<%= i %>" <%= (values.days || []).includes(i) ? 'checked' : '' %>><span><%= d %></span></label>
+            <% [['daily', 'Daily'], ['custom', 'Certain days'], ['weekly', 'Weekly'], ['monthly', 'Monthly'], ['once', 'Just once']].forEach((f) => { %>
+            <label class="chip plain"><input type="radio" name="freq" value="<%= f[0] %>" <%= freq === f[0] ? 'checked' : '' %>><span><%= f[1] %></span></label>
             <% }) %>
         </div>
-        <div id="date-field" <%- values.repeat === 'once' ? '' : 'hidden' %>>
+        <div id="days-field" <%- freq === 'daily' || freq === 'once' ? 'hidden' : '' %>>
+            <div class="chips days" id="days-chips">
+                <% DAYS.forEach((d, i) => { %>
+                <label class="chip plain day"><input type="checkbox" name="days" value="<%= i %>" <%= (values.days || []).includes(i) ? 'checked' : '' %>><span><%= d %></span></label>
+                <% }) %>
+            </div>
+            <p class="hint" id="days-hint-weekly" <%- freq === 'weekly' || freq === 'monthly' ? '' : 'hidden' %>>The days it can be done on. It stays on the list on those days until it is done, then is checked off for the rest of the week or month.</p>
+        </div>
+        <div id="date-field" <%- freq === 'once' ? '' : 'hidden' %>>
             <input type="date" name="date" value="<%= values.date %>">
             <p class="hint">It stays on the list until someone does it.</p>
         </div>
+    </fieldset>
+
+    <fieldset id="scope-field" <%- freq === 'once' ? 'hidden' : '' %>>
+        <legend>Counts for</legend>
+        <div class="chips">
+            <label class="chip plain"><input type="radio" name="scope" value="person" <%= values.scope !== 'house' ? 'checked' : '' %>><span>Each person</span></label>
+            <label class="chip plain"><input type="radio" name="scope" value="house" <%= values.scope === 'house' ? 'checked' : '' %>><span>The whole house</span></label>
+        </div>
+        <p class="hint">Each person: everyone it is for can do it once a day, week or month, depending on how it repeats. The whole house: once one person has done it, it is done for everyone.</p>
     </fieldset>
 
     <label>Due by (optional)
@@ -67,12 +81,17 @@
     </label>
 
     <fieldset>
-        <legend>Points</legend>
+        <legend><%= values.pointsMode === 'custom' ? 'Most points' : 'Points' %></legend>
         <div class="chips">
             <% pointChoices.forEach((n) => { %>
             <label class="chip plain"><input type="radio" name="points" value="<%= n %>" <%= Number(values.points) === n ? 'checked' : '' %>><span><%= n %></span></label>
             <% }) %>
         </div>
+        <div class="chips">
+            <label class="chip plain"><input type="radio" name="pointsMode" value="fixed" <%= values.pointsMode !== 'custom' ? 'checked' : '' %>><span>Always this many</span></label>
+            <label class="chip plain"><input type="radio" name="pointsMode" value="custom" <%= values.pointsMode === 'custom' ? 'checked' : '' %>><span>Chosen when done</span></label>
+        </div>
+        <p class="hint">Chosen when done: whoever checks it off types how many points, from none up to the number above.</p>
     </fieldset>
 
     <div class="actions">
