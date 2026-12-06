@@ -1,5 +1,7 @@
+const mongoose = require('mongoose');
 const Household = require('../models/household');
 const Claim = require('../models/claim');
+const Person = require('../models/person');
 const { grownUpMinutes } = require('../config/config');
 const safeNext = require('../utils/safeNext');
 
@@ -7,6 +9,8 @@ const safeNext = require('../utils/safeNext');
 // `canManage` (may change things right now) and `hasPin` (a PIN is set, so there is something to unlock).
 async function loadHousehold(req, res, next) {
     req.household = null;
+    req.person = null;
+    res.locals.me = null;
     res.locals.household = null;
     res.locals.hasPin = false;
     res.locals.canManage = false;
@@ -19,6 +23,12 @@ async function loadHousehold(req, res, next) {
             res.locals.household = house;
             res.locals.hasPin = !!house.pinHash;
             res.locals.canManage = canManage(req);
+            // Who is using this device, if they said (Profile). Stale ids (a removed person) are forgotten.
+            const pid = req.session.personId;
+            if (pid) {
+                const me = mongoose.isValidObjectId(pid) ? await Person.findOne({ _id: pid, household: house._id }).lean() : null;
+                if (me) { req.person = me; res.locals.me = me; } else delete req.session.personId;
+            }
             res.locals.waiting = await Claim.countDocuments({ household: house._id, status: 'new' });
         } else {
             delete req.session.householdId;

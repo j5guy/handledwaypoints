@@ -7,6 +7,7 @@
     </form>
 </div>
 
+<h2 class="group-title">House</h2>
 <form class="card stack" method="post" action="/settings/house">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <h2>House</h2>
@@ -21,9 +22,11 @@
 </form>
 
 <style nonce="<%= cspNonce %>"><% Object.keys(accents).forEach((k) => { %>.ac-<%= k %>{--pc:<%= accents[k].light %>}<% }) %></style>
+<h2 class="group-title">Look</h2>
 <form class="card stack" method="post" action="/settings/look">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <h2>Look</h2>
+    <h2>House default</h2>
+    <p class="muted small">Used by anyone who has not chosen their own on their Profile.</p>
     <fieldset>
         <legend>Color</legend>
         <div class="chips swatches">
@@ -44,6 +47,7 @@
     <button class="btn">Save</button>
 </form>
 
+<h2 class="group-title">Security</h2>
 <form class="card stack" method="post" action="/settings/pin">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <h2>Grown-up PIN</h2>
@@ -56,6 +60,7 @@
 </form>
 
 <% if (canReset && household.authSource === 'local') { %>
+<h2 class="group-title">Account</h2>
 <form class="card stack" method="post" action="/settings/email">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <h2>Email</h2>

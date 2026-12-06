@@ -8,6 +8,10 @@ const settingsSchema = new mongoose.Schema({
     siteName: { type: String, default: 'Handled Waypoints', maxlength: 40 },
     tagline: { type: String, default: 'Chores for the whole house', maxlength: 80 },
     accent: { type: String, default: 'lime' },
+    // Which icon each slot uses (config/iconSlots.js); a missing key means the slot's default.
+    icons: { type: Object, default: {} },
+    // An uploaded logo (a data URL's parts). Never given to pages: services/settings.js reduces it to a URL.
+    logo: { mime: { type: String, default: '' }, data: { type: String, default: '' }, v: { type: Number, default: 0 } },
     mode: { type: String, enum: ['system', 'light', 'dark'], default: 'system' },
     signupsOpen: { type: Boolean, default: true },
     defaultTimezone: { type: String, default: '' },
@@ -35,6 +39,8 @@ const settingsSchema = new mongoose.Schema({
         nameAttribute: { type: String, default: 'cn' },
         emailAttribute: { type: String, default: 'mail' },
         autoCreate: { type: Boolean, default: true },
+        approval: { type: Boolean, default: false },
+        autoGroup: { type: String, default: '' },
         requiredGroup: { type: String, default: '' },
         adminGroup: { type: String, default: '' }
     }

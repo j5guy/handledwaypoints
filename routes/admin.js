@@ -9,6 +9,8 @@ const Claim = require('../models/claim');
 const Reward = require('../models/reward');
 const Settings = require('../models/settings');
 const accents = require('../config/accents');
+const iconSlots = require('../config/iconSlots');
+const { pickable, icon } = require('../utils/icons');
 const dates = require('../services/dates');
 const siteSettings = require('../services/settings');
 const mailer = require('../services/mailer');
@@ -26,9 +28,9 @@ const str = (v, max) => String(v || '').trim().replace(/\s+/g, ' ').slice(0, max
 
 router.get('/admin', async (req, res) => {
     const [houses, site, emailOn, ldapOn] = await Promise.all([
-        Household.countDocuments({}), siteSettings.get(), mailer.isConfigured(), ldap.isEnabled()
+        Household.countDocuments({ status: { $ne: 'pending' } }), siteSettings.get(), mailer.isConfigured(), ldap.isEnabled()
     ]);
-    res.render('admin/index', { title: 'Admin', tab: '', houses, emailOn, ldapOn, signups: await siteSettings.signupsAllowed(houses), siteName: site.siteName });
+    res.render('admin/index', { title: 'Admin', tab: '', houses, pending: await Household.countDocuments({ status: 'pending' }), emailOn, ldapOn, signups: await siteSettings.signupsAllowed(houses), siteName: site.siteName });
 });
 
 // ---- Name and look ----
@@ -48,6 +50,47 @@ router.post('/admin/look', async (req, res) => {
     await audit.record(req, 'look.update', siteName);
     req.flash('ok', 'Saved.');
     back(res, '/admin/look');
+});
+
+// ---- Icons and logo ----
+
+router.get('/admin/icons', (req, res) => res.render('admin/icons', { title: 'Icons and logo', tab: '', slots: iconSlots.slots, pickable, chosen: (s) => iconSlots.choose(res.locals.site.icons, s), icon }));
+
+router.post('/admin/icons', async (req, res) => {
+    const s = await Settings.get();
+    const icons = {};
+    for (const key of Object.keys(iconSlots.slots)) if (pickable.includes(req.body[key]) && req.body[key] !== iconSlots.slots[key].default) icons[key] = req.body[key];
+    s.icons = icons;
+    s.markModified('icons');
+    await s.save();
+    await audit.record(req, 'icons.update');
+    req.flash('ok', 'Saved.');
+    back(res, '/admin/icons');
+});
+
+const LOGO_TYPES = { 'image/png': 1, 'image/jpeg': 1, 'image/webp': 1, 'image/svg+xml': 1 };
+const LOGO_MAX = 68 * 1024;
+
+// The page's script turns the chosen file into a small data URL (pictures are shrunk to 256 pixels first), so the form
+// stays an ordinary small POST.
+router.post('/admin/logo', async (req, res) => {
+    const s = await Settings.get();
+    if (req.body.remove === '1') {
+        s.logo = { mime: '', data: '', v: (s.logo.v || 0) + 1 };
+        await s.save();
+        await audit.record(req, 'logo.remove');
+        req.flash('ok', 'Logo removed.');
+        return back(res, '/admin/icons');
+    }
+    const m = /^data:([a-z+/]+);base64,([A-Za-z0-9+/=]+)$/.exec(String(req.body.logo || ''));
+    if (!m || !LOGO_TYPES[m[1]]) { req.flash('error', 'Choose a PNG, JPEG, WebP or SVG picture.'); return back(res, '/admin/icons'); }
+    const bytes = Buffer.from(m[2], 'base64');
+    if (!bytes.length || bytes.length > LOGO_MAX) { req.flash('error', 'That picture is too big. Keep it under 68 KB.'); return back(res, '/admin/icons'); }
+    s.logo = { mime: m[1], data: m[2], v: (s.logo.v || 0) + 1 };
+    await s.save();
+    await audit.record(req, 'logo.update', m[1]);
+    req.flash('ok', 'Logo saved.');
+    back(res, '/admin/icons');
 });
 
 // ---- Sign-up ----
@@ -109,7 +152,7 @@ async function formConfig(b) {
         ...cur, url: str(b.url, 400), startTLS: b.startTLS === '1', verifyCertificate: b.verifyCertificate === '1', bindDN: str(b.bindDN, 400),
         bindPassword: b.bindPassword ? String(b.bindPassword) : cur.bindPassword, searchBase: str(b.searchBase, 400),
         searchFilter: str(b.searchFilter, 400) || cur.searchFilter, usernameAttribute: str(b.usernameAttribute, 60) || 'uid',
-        nameAttribute: str(b.nameAttribute, 60) || 'cn', emailAttribute: str(b.emailAttribute, 60) || 'mail', autoCreate: b.autoCreate === '1',
+        nameAttribute: str(b.nameAttribute, 60) || 'cn', emailAttribute: str(b.emailAttribute, 60) || 'mail', autoCreate: b.autoCreate === '1', approval: b.approval === '1', autoGroup: str(b.autoGroup, 400),
         requiredGroup: str(b.requiredGroup, 400), adminGroup: str(b.adminGroup, 400)
     };
 }
@@ -117,7 +160,7 @@ async function formConfig(b) {
 const formView = (b, hasPassword) => ({
     enabled: b.enabled === '1', url: String(b.url || ''), startTLS: b.startTLS === '1', verifyCertificate: b.verifyCertificate === '1', bindDN: String(b.bindDN || ''), hasPassword,
     searchBase: String(b.searchBase || ''), searchFilter: String(b.searchFilter || ''), usernameAttribute: String(b.usernameAttribute || ''), nameAttribute: String(b.nameAttribute || ''),
-    emailAttribute: String(b.emailAttribute || ''), autoCreate: b.autoCreate === '1', requiredGroup: String(b.requiredGroup || ''), adminGroup: String(b.adminGroup || '')
+    emailAttribute: String(b.emailAttribute || ''), autoCreate: b.autoCreate === '1', approval: b.approval === '1', autoGroup: String(b.autoGroup || ''), requiredGroup: String(b.requiredGroup || ''), adminGroup: String(b.adminGroup || '')
 });
 
 router.post('/admin/directory', async (req, res) => {
@@ -151,8 +194,18 @@ router.post('/admin/directory/try', async (req, res) => {
 // ---- Houses ----
 
 router.get('/admin/houses', async (req, res) => {
-    const houses = await Household.find({}).sort({ name: 1 }).select('name username authSource isAdmin createdAt').lean();
-    res.render('admin/houses', { title: 'Houses', tab: '', houses });
+    const all = await Household.find({}).sort({ name: 1 }).select('name username authSource isAdmin status createdAt').lean();
+    res.render('admin/houses', { title: 'Houses', tab: '', houses: all.filter((h) => h.status !== 'pending'), waiting: all.filter((h) => h.status === 'pending') });
+});
+
+router.post('/admin/houses/:id/approve', async (req, res) => {
+    const h = await findHouse(req);
+    if (!h) return missing(res);
+    h.status = 'active';
+    await h.save();
+    await audit.record(req, 'house.approve', h.username);
+    req.flash('ok', `${h.name} can sign in now.`);
+    back(res, '/admin/houses');
 });
 
 async function findHouse(req) {

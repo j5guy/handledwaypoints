@@ -8,14 +8,15 @@ const DEFAULTS = { siteName: 'Handled Waypoints', tagline: 'Chores for the whole
 
 async function get() {
     const doc = await Settings.findById('site').lean();
-    const { smtp, ldap, _id, __v, createdAt, updatedAt, ...rest } = doc || {};
-    return { ...DEFAULTS, ...rest };
+    const { smtp, ldap, logo, _id, __v, createdAt, updatedAt, ...rest } = doc || {};
+    const has = !!(logo && logo.data);
+    return { ...DEFAULTS, ...rest, icons: rest.icons || {}, logoUrl: has ? `/brand/logo?v=${logo.v || 0}` : '', logoMime: has ? logo.mime : '' };
 }
 
-// What a house actually sees: its own choice, else the server's.
-function look(site, house) {
-    const mode = (house && house.mode) || site.mode || 'system';
-    const key = house && accents[house.accent] ? house.accent : (accents[site.accent] ? site.accent : 'lime');
+// What a person sees: their own choice, else the house's, else the site's.
+function look(site, house, person) {
+    const mode = (person && person.mode) || (house && house.mode) || site.mode || 'system';
+    const key = person && accents[person.accent] ? person.accent : house && accents[house.accent] ? house.accent : (accents[site.accent] ? site.accent : 'lime');
     return { mode, accent: key };
 }
 

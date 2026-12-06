@@ -50,8 +50,13 @@
     </label>
 
     <h2>Who may</h2>
-    <label class="toggle"><input type="checkbox" name="autoCreate" value="1" <%= cfg.autoCreate ? 'checked' : '' %>><span>Make a house on first sign-in</span></label>
-    <label>Only this group (optional)
+    <label class="toggle"><input type="checkbox" name="autoCreate" value="1" <%= cfg.autoCreate ? 'checked' : '' %>><span>Let new people sign up with the directory</span></label>
+    <label class="toggle"><input type="checkbox" name="approval" value="1" <%= cfg.approval ? 'checked' : '' %>><span>New people need approval</span></label>
+    <label>Signs up without approval (optional)
+        <input name="autoGroup" value="<%= cfg.autoGroup %>" autocapitalize="none" placeholder="cn=family,ou=groups,dc=example,dc=lan">
+        <span class="hint">With approval on, members of this group still get in straight away. Leave empty to approve everyone.</span>
+    </label>
+    <label>Only this group may sign in (optional)
         <input name="requiredGroup" value="<%= cfg.requiredGroup %>" autocapitalize="none">
     </label>
     <label>Administrators group (optional)

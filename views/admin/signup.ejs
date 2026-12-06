@@ -5,11 +5,14 @@
 </div>
 <form class="card stack" method="post" action="/admin/signup">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <h2>Who can sign up</h2>
     <label class="toggle"><input type="checkbox" name="signupsOpen" value="1" <%= site.signupsOpen !== false && !envClosed ? 'checked' : '' %> <%= envClosed ? 'disabled' : '' %>><span>New houses can be made</span></label>
     <% if (envClosed) { %><p class="hint">Closed by the server's SIGNUPS setting.</p><% } %>
+    <h2>Defaults</h2>
     <label>Time zone for new houses
         <%- include('../partials/zones', { selected: site.defaultTimezone || '', name: 'defaultTimezone', blank: 'Server default' }) %>
     </label>
+    <h2>Links</h2>
     <label>Site address
         <input name="publicUrl" type="url" value="<%= site.publicUrl %>" maxlength="200" placeholder="https://handled.example.com" <%= envUrl ? 'disabled' : '' %>>
         <span class="hint"><%= envUrl ? 'Set by the server (PUBLIC_URL).' : 'Used in emailed links, like password reset.' %></span>

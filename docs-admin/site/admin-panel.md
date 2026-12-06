@@ -16,9 +16,10 @@ PIN, Admin asks for it. Every page is a list or a short form that works on a pho
 | Page | What it does |
 |---|---|
 | **Name and look** | The site name and tagline (header, page titles, emails, the home-screen app), the accent color, and light, dark or match the device. Each house can pick its own color and light/dark under Settings. |
+| **Icons and logo** | Pick the icon for each tab and top-bar button from a set of 25, and upload a logo (PNG, JPEG, WebP or SVG, under 68 KB) used in the header, browser tab, sign-in page and home-screen app. |
 | **Sign-up** | Let new houses be made or not, the time zone new houses start with, and the site address used in emailed links. `SIGNUPS=closed` and `PUBLIC_URL` in the environment win over these. |
 | **Email** | SMTP server, port, encryption, user, password and From address, and a button to send a test. The password is stored encrypted and never shown. |
-| **Directory sign-in** | LDAP, Active Directory or FreeIPA. Preset buttons fill in the search boxes; **Test connection** and **Try a sign-in** check it without changing anything. A person's first sign-in makes a house for them. Members of the administrators group become administrators (the last administrator is never demoted). A house with its own password is never taken over by a matching directory name. |
+| **Directory sign-in** | LDAP, Active Directory or FreeIPA. Preset buttons fill in the search boxes; **Test connection** and **Try a sign-in** check it without changing anything. A person's first sign-in makes a house for them, straight away, or after approval: turn on **New people need approval** and optionally name a group whose members skip it. Waiting people appear at the top of **Houses** with Approve and Decline, and administrators with an email are told. Members of the administrators group become administrators (the last administrator is never demoted). A house with its own password is never taken over by a matching directory name. |
 | **Houses** | Make or remove an administrator, set a new password, or remove a house and everything in it. The last administrator and your own house cannot be removed. |
 | **Log** | The last 100 changes made here. |
 

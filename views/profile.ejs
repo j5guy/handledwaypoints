@@ -1,0 +1,81 @@
+<%- include('partials/head') %>
+<style nonce="<%= cspNonce %>"><% Object.keys(accents).forEach((k) => { %>.ac-<%= k %>{--pc:<%= accents[k].light %>}<% }) %></style>
+<% if (!me) { %>
+<div class="page-head">
+    <h1>Who are you?</h1>
+</div>
+<% if (!people.length) { %>
+    <section class="card center"><p class="muted">Add <a href="/people">people</a> first.</p></section>
+<% } else { %>
+<ul class="list card">
+    <% people.forEach((p) => { %>
+    <li>
+        <form method="post" action="/profile/switch">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="person" value="<%= p.id %>">
+            <button class="row linkrow pc-<%= p.color %>"><span class="avatar"><%= initials(p.name) %></span><strong class="grow"><%= p.name %></strong><%- icon('next') %></button>
+        </form>
+    </li>
+    <% }) %>
+</ul>
+<p class="hint">So the app knows whose look to use on this device.</p>
+<% } %>
+<% } else { %>
+<div class="page-head">
+    <h1>Profile</h1>
+    <form method="post" action="/profile/leave">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn ghost">Not <%= me.name %>?</button>
+    </form>
+</div>
+
+<form class="card stack" method="post" action="/profile">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <h2>About you</h2>
+    <div class="row">
+        <span class="avatar pc-<%= me.color %>"><%= initials(me.name) %></span>
+        <input class="grow" name="name" value="<%= me.name %>" maxlength="40" aria-label="Name" required>
+    </div>
+    <select name="color" aria-label="Color">
+        <% colors.forEach((c) => { %><option value="<%= c %>" <%= c === me.color ? 'selected' : '' %>><%= c.charAt(0).toUpperCase() + c.slice(1) %></option><% }) %>
+    </select>
+    <input type="email" name="email" value="<%= me.email %>" maxlength="120" placeholder="Email" aria-label="Email" autocomplete="off" autocapitalize="none">
+    <% if (me.grownUp) { %><p class="muted small">You are a grown-up: you are emailed when a reward is claimed.</p><% } %>
+    <button class="btn">Save</button>
+</form>
+
+<form class="card stack" method="post" action="/profile/look">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <h2>Your look</h2>
+    <fieldset>
+        <legend>Color</legend>
+        <div class="chips swatches">
+            <label class="chip plain"><input type="radio" name="accent" value="" <%= !me.accent ? 'checked' : '' %>><span>House</span></label>
+            <% Object.keys(accents).forEach((k) => { %>
+            <label class="chip swatch ac-<%= k %>"><input type="radio" name="accent" value="<%= k %>" <%= me.accent === k ? 'checked' : '' %>><span class="dotc" title="<%= accents[k].label %>"></span></label>
+            <% }) %>
+        </div>
+    </fieldset>
+    <fieldset>
+        <legend>Light or dark</legend>
+        <div class="chips">
+            <% [['', 'House'], ['light', 'Light'], ['dark', 'Dark']].forEach((m) => { %>
+            <label class="chip plain"><input type="radio" name="mode" value="<%= m[0] %>" <%= (me.mode || '') === m[0] ? 'checked' : '' %>><span><%= m[1] %></span></label>
+            <% }) %>
+        </div>
+    </fieldset>
+    <button class="btn">Save</button>
+</form>
+<% } %>
+
+<ul class="list card menu">
+    <li><a class="row" href="/settings"><%- slot('settings') %><span class="grow"><strong>House settings</strong><span class="muted small">Name, time zone, PIN, password</span></span><%- icon('next') %></a></li>
+    <% if (household.isAdmin) { %><li><a class="row" href="/admin"><%- slot('admin') %><span class="grow"><strong>Admin</strong></span><%- icon('next') %></a></li><% } %>
+    <li>
+        <form method="post" action="/signout">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="row linkrow"><%- icon('out') %><span class="grow"><strong>Sign out of <%= household.name %></strong></span></button>
+        </form>
+    </li>
+</ul>
+<%- include('partials/foot') %>

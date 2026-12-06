@@ -13,6 +13,7 @@ const zones = require('./config/zones');
 const { icon } = require('./utils/icons');
 const { initials } = require('./utils/format');
 const siteSettings = require('./services/settings');
+const iconSlots = require('./config/iconSlots');
 
 function createApp() {
     const app = express();
@@ -57,13 +58,18 @@ function createApp() {
     // these, so nothing in a view says "Handled" by itself.
     app.use(async (req, res, next) => {
         const site = await siteSettings.get();
-        const look = siteSettings.look(site, req.household);
+        const look = siteSettings.look(site, req.household, req.person);
         res.locals.siteName = site.siteName;
         res.locals.tagline = site.tagline;
         res.locals.theme = look.mode === 'system' ? '' : look.mode;
         res.locals.accentCss = siteSettings.accentCss(look.accent);
         res.locals.accentColor = siteSettings.accentColors(look.accent);
         res.locals.site = site;
+        res.locals.logoUrl = site.logoUrl;
+        res.locals.markUrl = site.logoUrl || '/icon.svg';
+        res.locals.faviconUrl = site.logoUrl || '/favicon.svg';
+        // The icon for a slot (Admin > Icons).
+        res.locals.slot = (name) => icon(iconSlots.choose(site.icons, name));
         next();
     });
 
@@ -91,6 +97,7 @@ function createApp() {
     app.use(require('./routes/people'));
     app.use(require('./routes/points'));
     app.use(require('./routes/settings'));
+    app.use(require('./routes/profile'));
     app.use(require('./routes/admin'));
     app.use(require('./routes/misc'));
 

@@ -42,7 +42,7 @@ test('the name, tagline and color are the site\'s own, everywhere', async () => 
     await boss.post('/admin/look', { siteName: 'Our Chores', tagline: 'Get it done', accent: 'purple', mode: 'dark' });
     const home = (await boss.get('/')).text;
     assert.match(home, /<title>[^<]*Our Chores<\/title>/);
-    assert.match(home, /data-theme="dark"/);
+    assert.match(home, /<html[^>]*data-theme="dark"/);
     assert.match(home, /--accent:#a78bfa|--accent:#7c3aed/i);
     assert.doesNotMatch(home, /Handled/);
     const manifest = JSON.parse((await boss.get('/site.webmanifest')).text);
@@ -60,10 +60,10 @@ test('a house can choose its own look over the site\'s', async () => {
     await boss.post('/admin/look', { siteName: 'Handled Waypoints', tagline: 'x', accent: 'lime', mode: 'dark' });
     await boss.post('/settings/look', { accent: 'pink', mode: 'light' });
     const home = (await boss.get('/')).text;
-    assert.match(home, /data-theme="light"/);
+    assert.match(home, /<html[^>]*data-theme="light"/);
     assert.match(home, /--accent:#(be185d|db2777|ec4899)/i);
     await boss.post('/settings/look', { accent: '', mode: '' });
-    assert.match((await boss.get('/')).text, /data-theme="dark"/);
+    assert.match((await boss.get('/')).text, /<html[^>]*data-theme="dark"/);
 });
 
 test('closing sign-ups in Admin stops new houses, but not the sign-in page', async () => {
@@ -225,4 +225,33 @@ test('houses: make or remove an administrator, set a password, remove a house; n
     await boss.post(`/admin/houses/${w._id}/delete`);
     assert.equal(await Household().findById(w._id), null);
     assert.match((await boss.get('/admin/log')).text, /house\.delete/);
+});
+
+test('directory sign-up can need approval, except for an auto-sign-up group', async () => {
+    const ldap = require('../services/ldap');
+    ldap.setClientFactory(fakeDirectory([
+        { dn: 'uid=dan,ou=p', uid: 'dan', cn: 'Dan', password: 'dan-pass-1' },
+        { dn: 'uid=fay,ou=p', uid: 'fay', cn: 'Fay', password: 'fay-pass-1', memberOf: ['cn=family,ou=g'] }
+    ]));
+    try {
+        const boss = await signup('approver');
+        await boss.post('/admin/directory', {
+            enabled: '1', url: 'ldap://dir.example.lan', verifyCertificate: '1', searchBase: 'ou=p', searchFilter: '(uid={{username}})',
+            usernameAttribute: 'uid', autoCreate: '1', approval: '1', autoGroup: 'cn=family,ou=g'
+        });
+        const fay = new Browser(ctx.base);
+        assert.equal((await fay.post('/signin', { username: 'fay', password: 'fay-pass-1' })).status, 302);
+
+        const dan = new Browser(ctx.base);
+        const wait = await dan.post('/signin', { username: 'dan', password: 'dan-pass-1' });
+        assert.equal(wait.status, 401);
+        assert.match(wait.text, /needs to approve you/);
+        const h = await Household().findOne({ username: 'dan' }).lean();
+        assert.equal(h.status, 'pending');
+        assert.equal((await dan.post('/signin', { username: 'dan', password: 'dan-pass-1' })).status, 401);
+        assert.match((await boss.get('/admin/houses')).text, /Waiting for approval/);
+
+        await boss.post(`/admin/houses/${h._id}/approve`);
+        assert.equal((await dan.post('/signin', { username: 'dan', password: 'dan-pass-1' })).status, 302);
+    } finally { ldap.setClientFactory(null); }
 });

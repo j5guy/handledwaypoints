@@ -1,0 +1,37 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+    <h1>Icons and logo</h1>
+    <a class="btn ghost" href="/admin">Admin</a>
+</div>
+
+<form class="card stack" method="post" action="/admin/logo" data-logo-form>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="logo" value="">
+    <h2>Logo</h2>
+    <div class="row">
+        <img class="logo-preview" src="<%= markUrl %>" alt="" width="56" height="56" data-logo-preview>
+        <span class="grow muted small">Used in the header, on the sign-in page, as the browser tab icon and when added to a home screen.</span>
+    </div>
+    <label>Choose a picture
+        <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-logo-file>
+        <span class="hint">PNG, JPEG, WebP or SVG. Pictures are shrunk to 256 pixels.</span>
+    </label>
+    <button class="btn">Save logo</button>
+    <% if (logoUrl) { %><button class="btn ghost danger" name="remove" value="1">Use the standard logo</button><% } %>
+</form>
+
+<form class="stack" method="post" action="/admin/icons">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <% Object.keys(slots).forEach((key) => { const now = chosen(key); %>
+    <fieldset class="card">
+        <legend><%= slots[key].label %></legend>
+        <div class="chips icon-grid">
+            <% pickable.forEach((name) => { %>
+            <label class="chip plain icon-chip"><input type="radio" name="<%= key %>" value="<%= name %>" <%= now === name ? 'checked' : '' %>><span title="<%= name %>"><%- icon(name) %></span></label>
+            <% }) %>
+        </div>
+    </fieldset>
+    <% }) %>
+    <button class="btn">Save icons</button>
+</form>
+<%- include('../partials/foot') %>

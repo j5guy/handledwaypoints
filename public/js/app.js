@@ -77,6 +77,46 @@
         syncWhen();
     }
 
+    // The sun: flip light and dark on the spot, then let the form save it.
+    document.addEventListener('submit', function (e) {
+        var f = e.target;
+        if (!f.hasAttribute || !f.hasAttribute('data-theme-toggle')) return;
+        var root = document.documentElement;
+        var now = root.getAttribute('data-theme') || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        f.elements.mode.value = now === 'dark' ? 'light' : 'dark';
+    }, true);
+
+    // Admin > Icons: turn the chosen picture into a small data URL (rasters are shrunk to 256px) for the form.
+    var logoFile = document.querySelector('[data-logo-file]');
+    if (logoFile) {
+        var logoForm = logoFile.form;
+        var preview = document.querySelector('[data-logo-preview]');
+        var useUrl = function (url) {
+            if (url.length > 95000) { alert('That picture is too big. Try a smaller one.'); logoFile.value = ''; return; }
+            logoForm.elements.logo.value = url;
+            if (preview) preview.src = url;
+        };
+        logoFile.addEventListener('change', function () {
+            var file = logoFile.files && logoFile.files[0];
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function () {
+                if (file.type === 'image/svg+xml') return useUrl(reader.result);
+                var img = new Image();
+                img.onload = function () {
+                    var c = document.createElement('canvas');
+                    var s = Math.min(1, 256 / Math.max(img.width, img.height));
+                    c.width = Math.max(1, Math.round(img.width * s));
+                    c.height = Math.max(1, Math.round(img.height * s));
+                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                    useUrl(c.toDataURL('image/png'));
+                };
+                img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
     // Admin > Directory: the preset buttons fill in the search boxes.
     document.addEventListener('click', function (e) {
         var b = e.target.closest ? e.target.closest('[data-preset]') : null;

@@ -18,7 +18,7 @@ const secretCrypto = require('../utils/secretCrypto');
 const DEFAULTS = {
     enabled: false, url: '', startTLS: false, verifyCertificate: true, bindDN: '', bindPasswordEnc: '', searchBase: '',
     searchFilter: '(uid={{username}})', usernameAttribute: 'uid', nameAttribute: 'cn', emailAttribute: 'mail',
-    autoCreate: true, requiredGroup: '', adminGroup: ''
+    autoCreate: true, approval: false, autoGroup: '', requiredGroup: '', adminGroup: ''
 };
 
 // The buttons on the admin page only fill in the form.
@@ -81,6 +81,18 @@ function profileOf(entry, cfg, typed) {
     };
 }
 
+const WAITING = 'Thanks! An administrator needs to approve you before you can sign in.';
+
+// Tell the administrators (by email, if it is set up) that someone is waiting. Best effort.
+async function notifyAdmins(p) {
+    const mailer = require('./mailer');
+    if (!(await mailer.isConfigured())) return;
+    const site = await siteSettings.get();
+    for (const a of await Household.find({ isAdmin: true, email: { $ne: '' } }).lean()) {
+        await mailer.sendMail({ to: a.email, subject: `${site.siteName}: ${p.displayName || p.username} is waiting for approval`, text: `${p.displayName || p.username} (${p.username}) signed in with the directory and needs approval. Open Admin > Houses to approve or decline.` });
+    }
+}
+
 const HOUSE_NAME_RE = /^[a-z0-9._-]{3,40}$/;
 const generic = 'The directory could not be reached. Houses with their own password can still sign in.';
 
@@ -108,16 +120,21 @@ async function signIn(typed, password) {
     if (!HOUSE_NAME_RE.test(p.username)) return { denied: `The directory name "${p.username}" cannot be used as a sign-in name here.`, reason: 'username' };
 
     let house = await Household.findOne({ authSource: 'ldap', $or: [{ username: p.username }, { directoryUsers: p.username }] });
+    if (house && house.status === 'pending') return { denied: WAITING, reason: 'pending' };
+    let pending = false;
     if (!house) {
         if (await Household.exists({ username: p.username })) {
             return { denied: `A house named ${p.username} already exists here with its own password. Sign in with that password.`, reason: 'local-conflict' };
         }
         if (!cfg.autoCreate) return { denied: 'No house is set up for you yet. Ask an administrator.', reason: 'not-provisioned' };
+        // With approval on, only members of the auto-sign-up group (if one is set) get in straight away.
+        const auto = !cfg.approval || (!!cfg.autoGroup && p.groups.some((g) => sameDn(g, cfg.autoGroup)));
+        pending = !auto;
         house = new Household({
-            name: `${p.displayName || p.username}'s house`.slice(0, 60), username: p.username, authSource: 'ldap',
+            status: pending ? 'pending' : 'active', name: `${p.displayName || p.username}'s house`.slice(0, 60), username: p.username, authSource: 'ldap',
             passwordHash: await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 4), timezone: await siteSettings.defaultTimezone()
         });
-        await audit.record(null, 'ldap.create', p.username, p.dn);
+        await audit.record(null, pending ? 'ldap.request' : 'ldap.create', p.username, p.dn);
     }
     if (p.email && !house.email) house.email = p.email.toLowerCase().slice(0, 120);
     if (cfg.adminGroup) {
@@ -127,6 +144,7 @@ async function signIn(typed, password) {
         if (!lastOne) house.isAdmin = p.isAdmin;
     }
     await house.save();
+    if (pending) { notifyAdmins(p).catch(() => {}); return { denied: WAITING, reason: 'pending' }; }
     return { house };
 }
 
@@ -141,7 +159,7 @@ async function tryLogin(username, password, cfg) {
     const p = r.profile;
     const existing = await Household.findOne({ $or: [{ username: p.username }, { directoryUsers: p.username }] });
     let house;
-    if (!existing) house = cfg.autoCreate ? 'none yet (one would be made)' : 'none (automatic creation is off)';
+    if (!existing) house = !cfg.autoCreate ? 'none (automatic creation is off)' : cfg.approval && !(cfg.autoGroup && p.groups.some((g) => sameDn(g, cfg.autoGroup))) ? 'none yet (a request would wait for approval)' : 'none yet (one would be made)';
     else if (existing.authSource === 'ldap') house = `opens "${existing.name}"`;
     else house = 'a house with its own password has this name (sign-in would be refused)';
     return { ok: true, profile: p, house, role: cfg.adminGroup ? (p.isAdmin ? 'administrator' : 'regular') : 'unchanged' };
@@ -157,7 +175,7 @@ async function saveConfig(b) {
         bindDN: str(b.bindDN), bindPasswordEnc: b.clearPassword === '1' ? '' : b.bindPassword ? secretCrypto.encrypt(String(b.bindPassword)) : (cur.bindPasswordEnc || ''),
         searchBase: str(b.searchBase), searchFilter: str(b.searchFilter) || DEFAULTS.searchFilter,
         usernameAttribute: str(b.usernameAttribute, 60) || 'uid', nameAttribute: str(b.nameAttribute, 60) || 'cn', emailAttribute: str(b.emailAttribute, 60) || 'mail',
-        autoCreate: b.autoCreate === '1', requiredGroup: str(b.requiredGroup), adminGroup: str(b.adminGroup)
+        autoCreate: b.autoCreate === '1', approval: b.approval === '1', autoGroup: str(b.autoGroup), requiredGroup: str(b.requiredGroup), adminGroup: str(b.adminGroup)
     };
     const problems = [];
     if (next.url && !/^ldaps?:\/\/[^\s]+$/i.test(next.url)) problems.push('The server address must start with ldap:// or ldaps://.');

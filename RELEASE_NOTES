@@ -1,6 +1,17 @@
 Handled Waypoints — Release Notes
 =================================
 
+0.3.0
+-----
+Profiles, a light/dark button, admin-chosen icons and logo, a tidier Admin, and approval for directory sign-up.
+- **Profiles** (`routes/profile.js`, `views/profile.ejs`): the device remembers which person is using it (`session.personId`, checked against the house on every request in `middleware/house.js`). A person edits their own name, color, email and look (`Person.mode`, `Person.accent`); no PIN, but being a grown-up stays on People behind the PIN. Look precedence: person, house, site.
+- **The sun** is a form button (`POST /theme`): saves light/dark for the current person, or the house when nobody picked. `public/js/app.js` picks the opposite of what is showing, including when the setting was "match the device". Settings, Admin and Sign out moved to the Profile page.
+- **Icons and logo** (Admin > Icons and logo): eight slots (`config/iconSlots.js`) each take any of 25 icons (`utils/icons.js` `pickable`); an uploaded PNG/JPEG/WebP/SVG logo (max 68 KB; the page shrinks pictures to 256px and posts a data URL so the 100 KB form limit holds) is stored in `settings.logo` and served at `/brand/logo` with a sandbox CSP; it is used for the header, favicon, apple-touch icon, sign-in page and manifest.
+- **Admin** overview is grouped (Appearance, People and sign-in, Messages, Records); Sign-up and Settings pages have headed sections.
+- **Directory approval**: `ldap.approval` and `ldap.autoGroup`. With approval on, a new directory person gets a `status: 'pending'` house and is told to wait; members of the auto group skip that. Administrators approve or decline under Admin > Houses, and administrators with an email are emailed. `Household.status` ('active' is the default, so older houses need no migration).
+- Tests: 67 (`test/profile.test.js`, directory approval in `test/admin.test.js`).
+Upgrade: nothing to do.
+
 0.2.0
 -----
 Points and rewards, grown-up notification, phone-first layout, and an Admin panel.

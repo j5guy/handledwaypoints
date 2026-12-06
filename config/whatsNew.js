@@ -8,6 +8,25 @@
 // `notes`: optional fuller write-up, [{ title, text }] — plain text, no HTML.
 module.exports = [
     {
+        version: 'v0.3.0',
+        highlights: [
+            'Everyone has a profile: pick who you are on a device, then set your own color and light or dark',
+            'The sun at the top now switches light and dark. Settings moved into your profile',
+            'Administrators can choose every icon and upload a logo',
+            'People who sign in with the directory can wait for approval, or sign up straight away'
+        ],
+        notes: [
+            {
+                title: 'Profiles',
+                text: 'Tap the person icon at the top. The first time, pick your name; after that you can change your name, color and email, and choose your own light or dark and accent color. House settings, Admin and Sign out are on the same page.'
+            },
+            {
+                title: 'Directory sign-up',
+                text: 'Administrators can let anyone in the directory (or in one group) sign up without approval, or require approval for everyone else. People waiting show up under Admin, Houses, and administrators with an email address are told.'
+            }
+        ]
+    },
+    {
         version: 'v0.2.0',
         highlights: [
             'Stars are now points, and points buy rewards. Tap your face to claim one',

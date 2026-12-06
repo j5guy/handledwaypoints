@@ -14,6 +14,8 @@ const householdSchema = new mongoose.Schema({
     directoryUsers: [{ type: String }],
     // Optional, for password reset email.
     email: { type: String, default: '', trim: true, lowercase: true, maxlength: 120 },
+    // A directory person who signed in when new people need approval waits as 'pending' until an administrator approves.
+    status: { type: String, enum: ['active', 'pending'], default: 'active' },
     // Server administrator: may open Admin. The first house made is one.
     isAdmin: { type: Boolean, default: false },
     // This house's own look; '' means "use the server's".

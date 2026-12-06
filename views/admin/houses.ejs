@@ -3,6 +3,22 @@
     <h1>Houses</h1>
     <a class="btn ghost" href="/admin">Admin</a>
 </div>
+<% if (waiting.length) { %>
+<section class="card stack">
+    <h2>Waiting for approval</h2>
+    <ul class="list">
+        <% waiting.forEach((h) => { %>
+        <li class="stack">
+            <span><strong><%= h.name %></strong><span class="muted small"><%= h.username %> · directory</span></span>
+            <div class="row">
+                <form method="post" action="/admin/houses/<%= h._id %>/approve"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn small">Approve</button></form>
+                <form method="post" action="/admin/houses/<%= h._id %>/delete" data-confirm="Decline <%= h.name %>?"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn ghost danger small">Decline</button></form>
+            </div>
+        </li>
+        <% }) %>
+    </ul>
+</section>
+<% } %>
 <ul class="list card menu">
     <% houses.forEach((h) => { %>
     <li><a class="row" href="/admin/houses/<%= h._id %>"><span class="grow"><strong><%= h.name %></strong><span class="muted small"><%= h.username %><%= h.isAdmin ? ' · admin' : '' %><%= h.authSource === 'ldap' ? ' · directory' : '' %></span></span><%- icon('next') %></a></li>
