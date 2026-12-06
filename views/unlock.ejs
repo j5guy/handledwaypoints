@@ -1,0 +1,19 @@
+<%- include('partials/head') %>
+<form class="card narrow stack center" method="post" action="/unlock">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="next" value="<%= next %>">
+    <h1>Grown-ups</h1>
+    <p class="muted">Enter the PIN to make changes.</p>
+    <% if (error) { %><p class="flash bad" role="alert"><%= error %></p><% } %>
+    <input class="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="8" aria-label="PIN" autofocus>
+    <button class="btn big">Unlock</button>
+    <details class="forgot">
+        <summary>Forgot the PIN?</summary>
+        <label>House password
+            <input name="password" type="password" autocomplete="current-password">
+        </label>
+        <p class="hint">Use it instead of the PIN, then set a new PIN in Settings.</p>
+    </details>
+    <a class="muted" href="/">Cancel</a>
+</form>
+<%- include('partials/foot') %>

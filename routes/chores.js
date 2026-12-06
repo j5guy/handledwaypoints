@@ -1,0 +1,110 @@
+const express = require('express');
+const mongoose = require('mongoose');
+const Chore = require('../models/chore');
+const house = require('../services/house');
+const dates = require('../services/dates');
+const { describeRepeat } = require('../services/schedule');
+const { requireHousehold, requireGrownUp } = require('../middleware/house');
+
+const router = express.Router();
+const MAX_CHORES = 300;
+
+// Chores: everything that needs doing. Anyone can look; changing takes a grown-up when a PIN is set.
+router.get('/chores', requireHousehold, async (req, res) => {
+    const [people, chores] = await Promise.all([house.people(req.household), house.chores(req.household)]);
+    const byId = new Map(people.map((p) => [p.id, p]));
+    const rows = chores.map((c) => ({
+        chore: c,
+        who: c.people.map((id) => byId.get(id)).filter(Boolean),
+        when: describeRepeat(c)
+    }));
+    res.render('chores/index', { title: 'Chores', tab: 'chores', rows, people });
+});
+
+router.get('/chores/new', requireGrownUp, async (req, res) => {
+    const people = await house.people(req.household);
+    res.render('chores/form', {
+        title: 'New chore', tab: 'chores', people, chore: null, error: null,
+        values: { name: '', stars: 1, people: [], mode: 'each', repeat: 'days', days: [0, 1, 2, 3, 4, 5, 6], date: house.today(req.household) }
+    });
+});
+
+router.post('/chores', requireGrownUp, async (req, res) => {
+    const people = await house.people(req.household);
+    const parsed = parseForm(req.body, people);
+    if (parsed.error) return res.status(400).render('chores/form', { title: 'New chore', tab: 'chores', people, chore: null, error: parsed.error, values: parsed.values });
+    if ((await Chore.countDocuments({ household: req.household._id })) >= MAX_CHORES) {
+        return res.status(400).render('chores/form', { title: 'New chore', tab: 'chores', people, chore: null, error: `That is the most chores a house can have (${MAX_CHORES}).`, values: parsed.values });
+    }
+    await Chore.create({ household: req.household._id, ...parsed.data, startDate: house.today(req.household) });
+    req.flash('ok', `Added ${parsed.data.name}.`);
+    res.redirect('/chores');
+});
+
+router.get('/chores/:id', requireGrownUp, async (req, res) => {
+    const chore = await findChore(req);
+    if (!chore) return notFound(res);
+    const people = await house.people(req.household);
+    res.render('chores/form', { title: 'Change chore', tab: 'chores', people, chore, error: null, values: house.plainChore(chore) });
+});
+
+router.post('/chores/:id', requireGrownUp, async (req, res) => {
+    const chore = await findChore(req);
+    if (!chore) return notFound(res);
+    const people = await house.people(req.household);
+    const parsed = parseForm(req.body, people);
+    if (parsed.error) return res.status(400).render('chores/form', { title: 'Change chore', tab: 'chores', people, chore, error: parsed.error, values: parsed.values });
+    chore.set(parsed.data);
+    await chore.save();
+    req.flash('ok', 'Saved.');
+    res.redirect('/chores');
+});
+
+router.post('/chores/:id/delete', requireGrownUp, async (req, res) => {
+    const chore = await findChore(req);
+    if (!chore) return notFound(res);
+    await chore.deleteOne();
+    req.flash('ok', `Deleted ${chore.name}. Stars already earned stay.`);
+    res.redirect('/chores');
+});
+
+async function findChore(req) {
+    if (!mongoose.isValidObjectId(req.params.id)) return null;
+    return Chore.findOne({ _id: req.params.id, household: req.household._id });
+}
+
+function notFound(res) {
+    return res.status(404).render('error', { title: 'Not found', message: 'There is no such chore.' });
+}
+
+const list = (v) => [].concat(v === undefined ? [] : v).map(String);
+
+// Turns the form into chore fields. On a mistake, returns the message and the values to put back in the form.
+function parseForm(body, people) {
+    const ids = new Set(people.map((p) => p.id));
+    const picked = [...new Set(list(body.people).filter((id) => ids.has(id)))];
+    const repeat = body.repeat === 'once' ? 'once' : 'days';
+    const days = [...new Set(list(body.days).map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
+    const stars = Math.min(10, Math.max(0, Math.round(Number(body.stars === undefined || body.stars === '' ? 1 : body.stars)) || 0));
+    const values = {
+        name: String(body.name || '').trim(), stars, people: picked, mode: body.mode === 'turns' ? 'turns' : 'each',
+        repeat, days, date: String(body.date || '')
+    };
+    const fail = (error) => ({ error, values });
+
+    if (!values.name) return fail('What is the chore called?');
+    if (values.name.length > 80) return fail('That name is too long.');
+    if (repeat === 'days' && !days.length) return fail('Pick at least one day.');
+    if (repeat === 'once' && !dates.isDayKey(values.date)) return fail('Pick a date.');
+
+    return {
+        values,
+        data: {
+            name: values.name, stars, people: picked, mode: picked.length > 1 ? values.mode : 'each', repeat,
+            days: repeat === 'days' ? days : [], date: repeat === 'once' ? values.date : ''
+        }
+    };
+}
+
+module.exports = router;
+module.exports.parseForm = parseForm;

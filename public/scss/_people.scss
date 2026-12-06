@@ -1,0 +1,31 @@
+// Person colors: .pc-<key> sets --pc (the color) and --pc-ink (text on top of it). Keys match config/colors.js;
+// test/colors.test.js fails if the two lists drift apart. Each is a light / dark pair from the suite palette.
+@use 'sass:list';
+
+$people: (
+    'blue':   (#1d4ed8, #60a5fa),
+    'teal':   (#0d9488, #2dd4bf),
+    'green':  (#15803d, #4ade80),
+    'amber':  (#b45309, #fbbf24),
+    'orange': (#ea580c, #fb923c),
+    'pink':   (#db2777, #f472b6),
+    'purple': (#7c3aed, #a78bfa),
+    'sky':    (#0369a1, #38bdf8),
+    'slate':  (#475569, #94a3b8)
+);
+
+@each $name, $pair in $people {
+    .pc-#{$name} {
+        --pc: #{list.nth($pair, 1)};
+        --pc-ink: #ffffff;
+    }
+}
+
+@media (prefers-color-scheme: dark) {
+    @each $name, $pair in $people {
+        .pc-#{$name} {
+            --pc: #{list.nth($pair, 2)};
+            --pc-ink: #0a0a0a;
+        }
+    }
+}

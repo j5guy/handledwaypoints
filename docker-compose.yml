@@ -1,0 +1,26 @@
+# Standalone, matching the other Waypoints apps' deploy shape: no shared proxy or network. Builds locally (build: .).
+# Publishes straight to host port 5640 over plain HTTP; put a TLS-terminating reverse proxy in front for HTTPS, then
+# set WEB_PROTOCOL / WEB_FQDN in .env.
+#
+# Needs MongoDB. For a bundled one, add the overlay:
+#   docker compose -f docker-compose.yml -f docker-compose.mongo.yml up -d --build
+# and set mongoHost=mongo in .env. Otherwise point MONGO_URI (or mongoHost/mongoPort) at your own.
+services:
+  app:
+    build: .
+    container_name: handledwaypoints-app
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "5640:5640"
+    networks:
+      - default
+    volumes:
+      - secrets-data:/app/.secrets
+
+volumes:
+  secrets-data:
+
+networks:
+  default:

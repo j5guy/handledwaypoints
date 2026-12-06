@@ -1,0 +1,80 @@
+<%- include('../partials/head') %>
+<%
+    const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const starChoices = [1, 2, 3, 4, 5];
+    if (!starChoices.includes(values.stars)) starChoices.push(values.stars);
+    const picked = values.people || [];
+    const action = chore ? '/chores/' + chore.id : '/chores';
+%>
+<div class="page-head">
+    <h1><%= chore ? 'Change chore' : 'New chore' %></h1>
+    <a class="btn ghost" href="/chores">Back</a>
+</div>
+
+<form class="card stack" method="post" action="<%= action %>" id="chore-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <% if (error) { %><p class="flash bad" role="alert"><%= error %></p><% } %>
+
+    <label>What
+        <input name="name" value="<%= values.name %>" maxlength="80" placeholder="Feed the cat" required <%= chore ? '' : 'autofocus' %>>
+    </label>
+
+    <fieldset>
+        <legend>Who</legend>
+        <% if (!people.length) { %>
+            <p class="muted">Add <a href="/people">people</a> first, or leave it for anyone.</p>
+        <% } else { %>
+        <div class="chips" id="who-chips">
+            <% people.forEach((p) => { %>
+            <label class="chip pc-<%= p.color %>">
+                <input type="checkbox" name="people" value="<%= p.id %>" <%= picked.includes(p.id) ? 'checked' : '' %>>
+                <span class="avatar sm"><%= initials(p.name) %></span><span><%= p.name %></span>
+            </label>
+            <% }) %>
+        </div>
+        <p class="hint">Nobody picked means whoever gets to it first.</p>
+        <div class="chips" id="mode-chips" <%- picked.length > 1 ? '' : 'hidden' %>>
+            <label class="chip plain"><input type="radio" name="mode" value="each" <%= values.mode !== 'turns' ? 'checked' : '' %>><span>Each of them</span></label>
+            <label class="chip plain"><input type="radio" name="mode" value="turns" <%= values.mode === 'turns' ? 'checked' : '' %>><span>Take turns</span></label>
+        </div>
+        <% } %>
+    </fieldset>
+
+    <fieldset>
+        <legend>When</legend>
+        <div class="chips">
+            <label class="chip plain"><input type="radio" name="repeat" value="days" <%= values.repeat !== 'once' ? 'checked' : '' %>><span>Repeats</span></label>
+            <label class="chip plain"><input type="radio" name="repeat" value="once" <%= values.repeat === 'once' ? 'checked' : '' %>><span>Just once</span></label>
+        </div>
+        <div class="chips days" id="days-chips" <%- values.repeat === 'once' ? 'hidden' : '' %>>
+            <% DAYS.forEach((d, i) => { %>
+            <label class="chip plain day"><input type="checkbox" name="days" value="<%= i %>" <%= (values.days || []).includes(i) ? 'checked' : '' %>><span><%= d %></span></label>
+            <% }) %>
+        </div>
+        <div id="date-field" <%- values.repeat === 'once' ? '' : 'hidden' %>>
+            <input type="date" name="date" value="<%= values.date %>">
+            <p class="hint">It stays on the list until someone does it.</p>
+        </div>
+    </fieldset>
+
+    <fieldset>
+        <legend>Stars</legend>
+        <div class="chips">
+            <% starChoices.forEach((n) => { %>
+            <label class="chip plain"><input type="radio" name="stars" value="<%= n %>" <%= Number(values.stars) === n ? 'checked' : '' %>><span><%= n %></span></label>
+            <% }) %>
+        </div>
+    </fieldset>
+
+    <div class="actions">
+        <button class="btn big">Save</button>
+    </div>
+</form>
+
+<% if (chore) { %>
+<form method="post" action="/chores/<%= chore.id %>/delete" class="center" data-confirm="Delete this chore? Stars already earned stay.">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button class="btn danger ghost">Delete chore</button>
+</form>
+<% } %>
+<%- include('../partials/foot') %>

@@ -1,0 +1,15 @@
+<%- include('partials/head', { bare: !household }) %>
+<div class="page-head"><h1>What's new</h1></div>
+<% releases.forEach((r) => { %>
+<section class="card stack">
+    <h2><%= r.version %></h2>
+    <ul class="bullets">
+        <% r.highlights.forEach((h) => { %><li><%= h %></li><% }) %>
+    </ul>
+    <% (r.notes || []).forEach((n) => { %>
+        <h3><%= n.title %></h3>
+        <p class="muted"><%= n.text %></p>
+    <% }) %>
+</section>
+<% }) %>
+<%- include('partials/foot', { bare: !household }) %>

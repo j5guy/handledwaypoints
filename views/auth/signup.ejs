@@ -1,0 +1,26 @@
+<%- include('../partials/head', { bare: true }) %>
+<section class="welcome">
+    <img class="welcome-mark" src="/icon.svg" alt="" width="72" height="72">
+    <h1>Make your house</h1>
+    <p class="muted">One sign-in for everyone who lives there.</p>
+</section>
+<form class="card narrow stack" method="post" action="/signup">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <% if (error) { %><p class="flash bad" role="alert"><%= error %></p><% } %>
+    <label>House name
+        <input name="name" value="<%= values.name || '' %>" placeholder="The Garcias" maxlength="60" required autofocus>
+    </label>
+    <label>Sign-in name
+        <input name="username" value="<%= values.username || '' %>" placeholder="garcias" autocomplete="username" autocapitalize="none" required>
+    </label>
+    <label>Password
+        <input name="password" type="password" autocomplete="new-password" minlength="8" required>
+        <span class="hint">8 or more characters. Everyone in the house signs in with this.</span>
+    </label>
+    <label>Time zone
+        <%- include('../partials/zones', { selected: values.timezone || '', detect: !values.name }) %>
+    </label>
+    <button class="btn big">Make my house</button>
+    <p class="muted center">Already have one? <a href="/signin">Sign in</a></p>
+</form>
+<%- include('../partials/foot', { bare: true }) %>

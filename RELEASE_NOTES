@@ -1,0 +1,20 @@
+Handled Waypoints — Release Notes
+=================================
+
+0.1.0
+-----
+First release: a chore tracker for a house, built to be explained in a couple of words per page.
+- Pages: Today (everyone's chores, tap to check off), Chores (what, who, when), Stars (earn and spend), People (who lives here), plus Settings and What's new. `routes/today.js`, `routes/chores.js`, `routes/stars.js`, `routes/people.js`, `routes/settings.js`.
+- One sign-in per house (`models/household.js`, `routes/auth.js`); people are profiles (name + color) with no password. Sessions live in MongoDB and last a year, renewed on use. Sign-ups can be closed with `SIGNUPS=closed` (the first house is always allowed).
+- Chores (`models/chore.js`): nobody picked = anyone (first to do it gets the day's check); several people = each of them, or take turns; repeat on chosen weekdays or just once (a one-off stays on the list until done); 0 to 10 stars each. Nothing carries over to the next day.
+- `services/schedule.js` (pure) builds a day's board and rotates turns by counting the days a chore actually happened, so a weekly chore still rotates. `services/dates.js` keeps days as `YYYY-MM-DD` in the house's time zone; weeks run Monday to Sunday.
+- Checking off is idempotent: a unique index on chore, person slot and day (`models/completion.js`) means a double tap or two phones at once count once. Name and stars are copied onto the record, so deleting or renaming a chore never changes stars already earned.
+- Stars and prizes (`models/prize.js`, `models/claim.js`): balance = stars earned − stars spent, computed by aggregation (`services/house.js`). Prizes can be undone to give the stars back.
+- Optional grown-up PIN (4 to 8 digits, bcrypt): guards adding or changing chores, people, prizes, settings and spending stars; looking and checking off stay open. Unlock lasts 10 minutes from last use. Five wrong guesses lock the house's PIN for five minutes (counted on the house, not the session). A forgotten PIN is recovered by entering the house password on the unlock page (same lockout); anyone who knows that password can therefore get past the PIN.
+- Front end: server-rendered EJS and Sass, the suite's route-and-dots look with a lime accent and the red destination dot; light and dark by system setting; bottom tab bar on phones; big touch targets. Works without JavaScript; `public/js/app.js` makes taps instant, keeps the chore form tidy, picks the device's time zone on sign-up, and refreshes Today and Stars every 30 seconds.
+- Security: nonce-based CSP (no inline scripts or styles), double-submit CSRF on every form, bcrypt passwords, sign-in and sign-up rate limits, redirects limited to paths on this site, every query scoped to the signed-in house (others' ids are a 404).
+- Deploy: Dockerfile (Node 24), `docker-compose.yml` plus a `docker-compose.mongo.yml` overlay, an entrypoint that makes the session secret on first boot, `/healthz`. Port 5640.
+- `npm run dev` starts a throwaway in-memory MongoDB with a demo house (`demo` / `demo-password-1`).
+Not included: reminders and notifications, photo proof, money allowance, monthly and every-other-week schedules, reordering people, per-person sign-in, an admin area for several houses, backup/export, an update check.
+Tests: `test/schedule.test.js` (days and time zones, weekdays, turn rotation, one-offs, the board), `test/units.test.js` (color list matches the stylesheet, What's new matches the version, icons, safe redirects) and `test/app.test.js` (the whole app against an in-memory MongoDB: sign-up and sign-in, validation, CSRF, house-to-house isolation, checking off and undo, anyone / each / one-off chores, stars and prizes, the PIN and its lockout, settings, CSP).
+Upgrade: nothing to do (first release).

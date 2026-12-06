@@ -1,0 +1,10 @@
+</main>
+<% if (!locals.bare) { %>
+<footer class="foot">
+    <span><%= appName %> v<%= version %></span>
+    <a href="/whats-new">What's new</a>
+</footer>
+<% } %>
+<script src="/js/app.js" nonce="<%= cspNonce %>"></script>
+</body>
+</html>

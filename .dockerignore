@@ -1,0 +1,9 @@
+node_modules
+.git
+.secrets
+.env
+logs
+public/css
+*.md
+!docs/site/**
+test

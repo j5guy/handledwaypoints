@@ -1,0 +1,45 @@
+<%- include('partials/head') %>
+<div class="page-head">
+    <h1>Settings</h1>
+    <form method="post" action="/signout">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn ghost"><%- icon('out') %>Sign out</button>
+    </form>
+</div>
+
+<form class="card stack" method="post" action="/settings/house">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <h2>House</h2>
+    <label>Name
+        <input name="name" value="<%= household.name %>" maxlength="60" required>
+    </label>
+    <label>Time zone
+        <%- include('partials/zones', { selected: household.timezone }) %>
+        <span class="hint">A new day starts at midnight here.</span>
+    </label>
+    <button class="btn">Save</button>
+</form>
+
+<form class="card stack" method="post" action="/settings/pin">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <h2>Grown-up PIN</h2>
+    <p class="muted"><%= hasPin ? 'On. Changing chores, people and prizes asks for it.' : 'Off. Anyone can change chores, people and prizes.' %></p>
+    <label><%= hasPin ? 'New PIN' : 'PIN' %>
+        <input class="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="8" autocomplete="off" placeholder="4 to 8 digits">
+        <% if (hasPin) { %><span class="hint">Leave empty to turn the PIN off.</span><% } %>
+    </label>
+    <button class="btn"><%= hasPin ? 'Save PIN' : 'Set PIN' %></button>
+</form>
+
+<form class="card stack" method="post" action="/settings/password">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <h2>Password</h2>
+    <label>Current
+        <input name="current" type="password" autocomplete="current-password" required>
+    </label>
+    <label>New
+        <input name="password" type="password" autocomplete="new-password" minlength="8" required>
+    </label>
+    <button class="btn">Change password</button>
+</form>
+<%- include('partials/foot') %>

@@ -1,0 +1,109 @@
+<%- include('partials/head') %>
+<%
+    const allItems = board.rows.reduce((n, r) => n + r.total, 0) + board.anyone.length;
+    const allDone = board.rows.reduce((n, r) => n + r.doneCount, 0) + board.anyone.filter((i) => i.done).length;
+%>
+<div class="page-head">
+    <h1><%= dateLabel %></h1>
+    <% if (allItems) { %>
+        <p class="muted"><%= allDone === allItems ? 'Everything is done.' : (allItems - allDone) + ' left today' %></p>
+    <% } %>
+</div>
+
+<% if (!board.people.length) { %>
+    <section class="card start">
+        <ol class="steps">
+            <li class="now"><span class="n">1</span><div><strong>Add your people</strong><a class="btn" href="/people">Add people</a></div></li>
+            <li><span class="n">2</span><div><strong>Add chores</strong></div></li>
+        </ol>
+    </section>
+<% } else if (!board.chores.length) { %>
+    <section class="card start">
+        <ol class="steps">
+            <li class="done"><span class="n"><%- icon('check') %></span><div><strong>Add your people</strong></div></li>
+            <li class="now"><span class="n">2</span><div><strong>Add chores</strong><a class="btn" href="/chores/new">Add a chore</a></div></li>
+        </ol>
+    </section>
+<% } else { %>
+    <% board.rows.forEach((row) => { const t = totals.get(row.person.id); %>
+    <section class="person pc-<%= row.person.color %> <%= row.allDone ? 'complete' : '' %>">
+        <header>
+            <span class="avatar"><%= initials(row.person.name) %></span>
+            <h2><%= row.person.name %></h2>
+            <span class="count" title="Stars to spend"><%- icon('stars') %><%= t.balance %></span>
+        </header>
+        <% if (row.total) { %>
+            <ol class="route" aria-label="<%= row.doneCount %> of <%= row.total %> done">
+                <%# Progress reads left to right: filled dots first, whichever chores they were. %>
+                <% for (let i = 0; i < row.total; i++) { %><li class="dot <%= i < row.doneCount ? 'on' : '' %>"></li><% } %>
+                <li class="dest <%= row.allDone ? 'on' : '' %>"></li>
+            </ol>
+            <ul class="chores">
+                <% row.items.forEach((item) => { %>
+                <li>
+                    <form method="post" action="/done" data-ajax>
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <input type="hidden" name="chore" value="<%= item.chore.id %>">
+                        <input type="hidden" name="person" value="<%= row.person.id %>">
+                        <% if (item.done) { %><input type="hidden" name="undo" value="1"><% } %>
+                        <button class="chore <%= item.done ? 'done' : '' %>" aria-pressed="<%= item.done %>">
+                            <span class="check"><%- icon('check') %></span>
+                            <span class="name"><%= item.chore.name %></span>
+                            <% if (item.chore.stars) { %><span class="worth"><%- icon('stars') %><%= item.chore.stars %></span><% } %>
+                        </button>
+                    </form>
+                </li>
+                <% }) %>
+            </ul>
+            <% if (row.allDone) { %><p class="all-done">All done!</p><% } %>
+        <% } else { %>
+            <p class="muted nothing">Nothing today.</p>
+        <% } %>
+    </section>
+    <% }) %>
+
+    <% if (board.anyone.length) { %>
+    <section class="person pc-slate anyone">
+        <header>
+            <span class="avatar"><%- icon('people') %></span>
+            <h2>Anyone</h2>
+            <span class="muted small">First to do it</span>
+        </header>
+        <ul class="chores">
+            <% board.anyone.forEach((item) => { %>
+            <li class="shared <%= item.done ? 'is-done' : '' %>">
+                <% if (item.done) { %>
+                <form method="post" action="/done" data-ajax>
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="chore" value="<%= item.chore.id %>">
+                    <input type="hidden" name="person" value="<%= item.completion.person %>">
+                    <input type="hidden" name="undo" value="1">
+                    <button class="chore done" aria-pressed="true">
+                        <span class="check"><%- icon('check') %></span>
+                        <span class="name"><%= item.chore.name %></span>
+                        <% if (item.by) { %><span class="by pc-<%= item.by.color %>"><span class="avatar sm"><%= initials(item.by.name) %></span></span><% } %>
+                    </button>
+                </form>
+                <% } else { %>
+                <div class="chore open">
+                    <span class="name"><%= item.chore.name %></span>
+                    <% if (item.chore.stars) { %><span class="worth"><%- icon('stars') %><%= item.chore.stars %></span><% } %>
+                </div>
+                <div class="who" aria-label="Who did it?">
+                    <% board.people.forEach((p) => { %>
+                    <form method="post" action="/done" data-ajax>
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <input type="hidden" name="chore" value="<%= item.chore.id %>">
+                        <input type="hidden" name="person" value="<%= p.id %>">
+                        <button class="pick pc-<%= p.color %>" title="<%= p.name %> did it"><span class="avatar"><%= initials(p.name) %></span></button>
+                    </form>
+                    <% }) %>
+                </div>
+                <% } %>
+            </li>
+            <% }) %>
+        </ul>
+    </section>
+    <% } %>
+<% } %>
+<%- include('partials/foot') %>

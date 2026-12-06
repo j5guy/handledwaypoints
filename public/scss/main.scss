@@ -1,0 +1,635 @@
+@use 'people';
+
+// Handled Waypoints. Big targets, few words, the suite's route-and-dots look.
+// Colors follow the suite palette (brand/colors.css); lime is this app's own accent, red stays the destination.
+
+:root {
+    --bg: #f6f6f2;
+    --card: #ffffff;
+    --text: #1a1a18;
+    --muted: #6b6b66;
+    --line: #9a9a94;
+    --soft: #e4e4de;
+    --accent: #4d7c0f;
+    --accent-ink: #ffffff;
+    --dest: #dc2626;
+    --good: #15803d;
+    --bad: #b91c1c;
+    --radius: 16px;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #101010;
+        --card: #1b1b1b;
+        --text: #f5f5f4;
+        --muted: #a1a1aa;
+        --line: rgba(255, 255, 255, 0.3);
+        --soft: #2e2e2e;
+        --accent: #a3e635;
+        --accent-ink: #0a0a0a;
+        --dest: #f87171;
+        --good: #4ade80;
+        --bad: #f87171;
+        --shadow: none;
+    }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+[hidden] { display: none !important; }
+
+h1, h2, h3 { line-height: 1.2; margin: 0; }
+h1 { font-size: 1.7rem; }
+h2 { font-size: 1.2rem; }
+h3 { font-size: 1rem; margin-top: 0.5rem; }
+p { margin: 0; }
+a { color: var(--accent); }
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+.center { text-align: center; }
+.grow { flex: 1; min-width: 0; }
+.icon { width: 1.25em; height: 1.25em; flex: none; }
+
+// ---------- Header and tabs ----------
+
+.top {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.5rem 1rem;
+    padding-top: calc(0.5rem + env(safe-area-inset-top));
+    background: var(--card);
+    border-bottom: 1px solid var(--soft);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 700;
+    font-size: 1.15rem;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.tabs {
+    display: flex;
+    gap: 0.25rem;
+    margin: 0 auto;
+
+    a {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.55rem 0.9rem;
+        border-radius: 999px;
+        color: var(--muted);
+        text-decoration: none;
+        font-weight: 600;
+
+        &.on { background: var(--accent); color: var(--accent-ink); }
+        &:not(.on):hover { background: var(--soft); color: var(--text); }
+    }
+}
+
+.tools { display: flex; gap: 0.25rem; align-items: center; }
+
+.icon-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+
+    &:hover, &.on { background: var(--soft); color: var(--text); }
+}
+
+form.inline { display: inline; margin: 0; }
+
+@media (max-width: 720px) {
+    .tabs {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        margin: 0;
+        gap: 0;
+        justify-content: space-around;
+        background: var(--card);
+        border-top: 1px solid var(--soft);
+        padding: 0.25rem 0.25rem calc(0.25rem + env(safe-area-inset-bottom));
+
+        a {
+            flex-direction: column;
+            gap: 0.1rem;
+            padding: 0.4rem 0.6rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            flex: 1;
+            justify-content: center;
+        }
+    }
+    .brand { margin-right: auto; }
+    body:not(.bare) main { padding-bottom: 6rem; }
+}
+
+// ---------- Page ----------
+
+main {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 1.25rem 1rem 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    flex: 1;
+}
+
+.page-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+
+    p { flex-basis: 100%; margin-top: -0.6rem; }
+}
+
+.foot {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    padding: 1rem 1rem 5.5rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+
+    a { color: var(--muted); }
+}
+
+@media (min-width: 721px) { .foot { padding-bottom: 1.5rem; } }
+
+.flash {
+    padding: 0.75rem 1rem;
+    border-radius: 12px;
+    font-weight: 600;
+
+    &.good { background: color-mix(in srgb, var(--good) 15%, var(--card)); color: var(--good); }
+    &.bad { background: color-mix(in srgb, var(--bad) 15%, var(--card)); color: var(--bad); }
+}
+
+.card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 1.1rem;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--soft);
+}
+
+.narrow { width: 100%; max-width: 440px; margin-left: auto; margin-right: auto; }
+.stack { display: flex; flex-direction: column; gap: 0.9rem; }
+
+// ---------- Welcome (signed out) ----------
+
+.welcome {
+    text-align: center;
+    padding-top: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+
+    .welcome-mark { border-radius: 18px; }
+}
+
+// ---------- Buttons and forms ----------
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0.55rem 1.1rem;
+    border: 2px solid var(--accent);
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover { filter: brightness(1.08); }
+    &.big { min-height: 54px; font-size: 1.1rem; width: 100%; }
+    &.small { min-height: 36px; padding: 0.25rem 0.8rem; font-size: 0.85rem; }
+    &.ghost { background: transparent; color: var(--text); border-color: var(--soft); }
+    &.ghost:hover { border-color: var(--line); filter: none; }
+    &.danger { color: var(--bad); }
+}
+
+label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-weight: 600;
+}
+
+input:not([type='checkbox']):not([type='radio']), select {
+    width: 100%;
+    min-height: 48px;
+    padding: 0.5rem 0.8rem;
+    border: 2px solid var(--soft);
+    border-radius: 12px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-weight: 400;
+
+    &:focus { outline: none; border-color: var(--accent); }
+}
+
+fieldset {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+
+    legend { font-weight: 600; padding: 0; margin-bottom: 0.4rem; }
+}
+
+.hint { color: var(--muted); font-size: 0.85rem; font-weight: 400; }
+
+.pin { text-align: center; font-size: 1.6rem; letter-spacing: 0.4em; }
+
+.actions { display: flex; gap: 0.5rem; }
+
+.forgot {
+    text-align: left;
+    color: var(--muted);
+
+    summary { cursor: pointer; text-align: center; padding: 0.4rem; }
+    label { margin-top: 0.5rem; }
+}
+
+.inline-form {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+
+    input[name='name'] { flex: 1 1 10rem; width: auto; }
+    input[type='number'] { flex: 0 0 5.5rem; width: 5.5rem; }
+}
+
+// ---------- Chips (checkboxes and radios that look like buttons) ----------
+
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.chip {
+    position: relative;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 44px;
+    padding: 0.25rem 0.9rem 0.25rem 0.35rem;
+    border: 2px solid var(--soft);
+    border-radius: 999px;
+    background: var(--card);
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+
+    input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+
+    &.plain { padding-left: 0.9rem; }
+    &.day { padding: 0.25rem 0.7rem; min-width: 3.4rem; justify-content: center; }
+    &:has(input:checked) { border-color: var(--pc, var(--accent)); background: color-mix(in srgb, var(--pc, var(--accent)) 16%, var(--card)); }
+    &:has(input:focus-visible) { outline: 3px solid var(--line); outline-offset: 2px; }
+
+    &.swatch { padding: 0.25rem; width: 48px; justify-content: center; }
+    .dotc { width: 26px; height: 26px; border-radius: 50%; background: var(--pc); }
+}
+
+// ---------- People and avatars ----------
+
+.avatar {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--pc, var(--soft));
+    color: var(--pc-ink, var(--text));
+    font-weight: 700;
+    font-size: 0.95rem;
+    flex: none;
+
+    &.sm { width: 30px; height: 30px; font-size: 0.75rem; }
+}
+
+// ---------- Lists ----------
+
+.list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+
+    &.card { padding: 0.25rem 0.5rem; }
+
+    > li + li { border-top: 1px solid var(--soft); }
+    > li { padding: 0.35rem 0; }
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.4rem 0.25rem;
+    min-height: 52px;
+    color: inherit;
+    text-decoration: none;
+
+    strong { display: block; }
+    .small { display: block; }
+
+    &.edit { gap: 0.5rem; flex-wrap: wrap; input { flex: 1 1 8rem; width: auto; } select { flex: 0 1 8rem; width: auto; } }
+}
+
+a.row:hover { background: var(--bg); border-radius: 12px; }
+
+.row-end { display: flex; justify-content: flex-end; margin: 0 0 0.25rem; }
+
+.faces { display: flex; gap: 0.2rem; }
+
+.worth {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    color: var(--muted);
+    font-weight: 700;
+
+    .icon { width: 1.05em; height: 1.05em; color: #d97706; }
+    &.big { font-size: 1.2rem; color: var(--text); }
+}
+
+// ---------- Today ----------
+
+.person {
+    background: var(--card);
+    border: 1px solid var(--soft);
+    border-left: 8px solid var(--pc);
+    border-radius: var(--radius);
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    box-shadow: var(--shadow);
+
+    > header { display: flex; align-items: center; gap: 0.75rem; }
+    > header h2 { flex: 1; font-size: 1.3rem; }
+
+    .count {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        font-weight: 800;
+        font-size: 1.1rem;
+        .icon { color: #d97706; }
+    }
+
+    .nothing { padding: 0.25rem 0; }
+
+    &.complete { background: color-mix(in srgb, var(--pc) 10%, var(--card)); }
+}
+
+.all-done { font-weight: 800; color: var(--pc); text-align: center; font-size: 1.15rem; }
+
+// The route: one dot per chore, ending at the red destination. Filled dots are done.
+.route {
+    --gap: 26px;
+    list-style: none;
+    margin: 0;
+    padding: 0.35rem 0.25rem;
+    display: flex;
+    align-items: center;
+
+    li {
+        position: relative;
+        flex: none;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 3px solid var(--pc);
+        background: var(--card);
+        transition: background 0.2s;
+
+        &.on { background: var(--pc); }
+        & + li { margin-left: var(--gap); }
+        & + li::before {
+            content: '';
+            position: absolute;
+            right: 100%;
+            top: 50%;
+            width: var(--gap);
+            height: 4px;
+            margin-top: -2px;
+            border-radius: 2px;
+            background: var(--line);
+            opacity: 0.6;
+            transition: background 0.2s;
+        }
+        &.on + li::before { background: var(--pc); opacity: 1; }
+    }
+
+    li.dest {
+        width: 24px;
+        height: 24px;
+        border-color: var(--dest);
+        background: var(--card);
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--dest) 22%, transparent);
+
+        &.on { background: var(--dest); animation: arrive 0.6s ease-out; }
+    }
+}
+
+@keyframes arrive {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--dest) 60%, transparent); }
+    100% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--dest) 0%, transparent); }
+}
+
+.chores {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    form { margin: 0; }
+}
+
+.chore {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    width: 100%;
+    min-height: 64px;
+    padding: 0.5rem 0.9rem 0.5rem 0.7rem;
+    border: 2px solid var(--soft);
+    border-radius: 14px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 1.1rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.08s, background 0.15s, border-color 0.15s;
+
+    &:active { transform: scale(0.98); }
+    &:hover { border-color: var(--pc, var(--line)); }
+
+    .check {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        border: 3px solid var(--line);
+        flex: none;
+        color: transparent;
+    }
+
+    .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+    &.done {
+        background: color-mix(in srgb, var(--pc) 14%, var(--card));
+        border-color: var(--pc);
+
+        .check { background: var(--pc); border-color: var(--pc); color: var(--pc-ink); }
+        .name { text-decoration: line-through; text-decoration-thickness: 2px; opacity: 0.7; }
+    }
+}
+
+// Chores anyone can do: the chore, then a row of faces to say who did it.
+.anyone .chores > li.shared {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    .chore.open { cursor: default; background: var(--bg); &:active { transform: none; } &:hover { border-color: var(--soft); } }
+    .who { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding-left: 0.25rem; }
+    .who::before { content: 'Who did it?'; color: var(--muted); font-size: 0.85rem; font-weight: 600; margin-right: 0.25rem; }
+    .by { display: inline-flex; }
+}
+
+.pick {
+    border: 3px solid transparent;
+    border-radius: 50%;
+    background: transparent;
+    padding: 2px;
+    cursor: pointer;
+    display: inline-flex;
+
+    &:hover { border-color: var(--pc); }
+    &.off { opacity: 0.3; cursor: default; &:hover { border-color: transparent; } }
+
+    .avatar { width: 44px; height: 44px; }
+}
+
+a.pick { text-decoration: none; }
+
+.start { padding: 1.5rem 1.1rem; }
+
+.steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+
+    li { display: flex; gap: 1rem; align-items: center; opacity: 0.55; }
+    li.now, li.done { opacity: 1; }
+    li > div { display: flex; flex-direction: column; gap: 0.6rem; align-items: flex-start; font-size: 1.15rem; }
+
+    .n {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 3px solid var(--line);
+        font-weight: 800;
+        flex: none;
+    }
+    .now .n { border-color: var(--accent); color: var(--accent); }
+    .done .n { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+}
+
+// ---------- Stars ----------
+
+.star-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0.75rem;
+}
+
+.star-card {
+    background: var(--card);
+    border: 1px solid var(--soft);
+    border-top: 8px solid var(--pc);
+    border-radius: var(--radius);
+    padding: 0.9rem 0.75rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    box-shadow: var(--shadow);
+
+    .big-count {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        font-size: 2.4rem;
+        font-weight: 800;
+        line-height: 1.1;
+        .icon { color: #d97706; }
+    }
+}
+
+.prizes > li { padding: 0.5rem 0; }
+.claimers { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; padding-left: 0.25rem; form { margin: 0; } }
+.claimers .row-end { margin-left: auto; }
+
+.bullets { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.3rem; }
+
+// ---------- Motion ----------
+
+@media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+}

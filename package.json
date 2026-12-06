@@ -1,0 +1,45 @@
+{
+  "name": "handledwaypoints",
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "description": "Handled Waypoints — chores for the whole house: see what's on today, tap when it's done, earn stars",
+  "main": "server.js",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "connect-mongo": "^5.1.0",
+    "cookie-parser": "^1.4.6",
+    "csrf-csrf": "^4.0.0",
+    "dotenv": "^16.4.7",
+    "ejs": "^3.1.10",
+    "express": "^5.2.1",
+    "express-rate-limit": "^7.1.0",
+    "express-session": "^1.19.0",
+    "helmet": "^8.0.0",
+    "mongoose": "^9.2.1",
+    "morgan": "^1.10.1",
+    "sass": "^1.97.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.13.0",
+    "globals": "^17.13.0",
+    "mongodb-memory-server": "^11.4.0"
+  },
+  "overrides": {
+    "minimatch": "^11.0.1"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "build-css": "sass public/scss/main.scss public/css/main.css",
+    "watch-css": "sass public/scss/main.scss public/css/main.css --watch",
+    "test": "node scripts/runTests.js",
+    "dev": "node scripts/dev.js",
+    "lint": "eslint . --max-warnings 0"
+  },
+  "allowScripts": {
+    "bcrypt@6.0.0": true,
+    "mongodb-memory-server@11.4.0": true
+  }
+}

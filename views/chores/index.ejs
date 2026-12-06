@@ -1,0 +1,39 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+    <h1>Chores</h1>
+    <% if (canManage) { %>
+        <a class="btn" href="/chores/new"><%- icon('plus') %>Add a chore</a>
+    <% } else { %>
+        <a class="btn ghost" href="/unlock?next=/chores/new"><%- icon('lock') %>Grown-ups</a>
+    <% } %>
+</div>
+
+<% if (!rows.length) { %>
+    <section class="card center">
+        <p class="muted">No chores yet.</p>
+        <% if (!people.length) { %><p><a class="btn" href="/people">Add people first</a></p><% } %>
+    </section>
+<% } else { %>
+<ul class="list card">
+    <% rows.forEach((r) => { %>
+    <li>
+        <% const tag = canManage ? 'a' : 'div'; %>
+        <<%= tag %> class="row" <%- canManage ? 'href="/chores/' + r.chore.id + '"' : '' %>>
+            <span class="grow">
+                <strong><%= r.chore.name %></strong>
+                <span class="muted small"><%= r.when %><%= r.chore.mode === 'turns' && r.who.length > 1 ? ' · taking turns' : '' %></span>
+            </span>
+            <span class="faces">
+                <% if (!r.who.length) { %>
+                    <span class="muted small">Anyone</span>
+                <% } else { %>
+                    <% r.who.forEach((p) => { %><span class="avatar sm pc-<%= p.color %>" title="<%= p.name %>"><%= initials(p.name) %></span><% }) %>
+                <% } %>
+            </span>
+            <span class="worth"><%- icon('stars') %><%= r.chore.stars %></span>
+        </<%= tag %>>
+    </li>
+    <% }) %>
+</ul>
+<% } %>
+<%- include('../partials/foot') %>

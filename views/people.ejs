@@ -1,0 +1,54 @@
+<%- include('partials/head') %>
+<div class="page-head">
+    <h1>People</h1>
+    <% if (!canManage) { %><a class="btn ghost" href="/unlock?next=/people"><%- icon('lock') %>Grown-ups</a><% } %>
+</div>
+
+<% if (people.length) { %>
+<ul class="list card">
+    <% people.forEach((p) => { %>
+    <li>
+        <% if (canManage) { %>
+        <form class="row edit" method="post" action="/people/<%= p.id %>">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <span class="avatar pc-<%= p.color %>"><%= initials(p.name) %></span>
+            <input name="name" value="<%= p.name %>" maxlength="40" aria-label="Name" required>
+            <select name="color" aria-label="Color">
+                <% colors.forEach((c) => { %><option value="<%= c %>" <%= c === p.color ? 'selected' : '' %>><%= c.charAt(0).toUpperCase() + c.slice(1) %></option><% }) %>
+            </select>
+            <button class="btn">Save</button>
+        </form>
+        <form class="row-end" method="post" action="/people/<%= p.id %>/delete" data-confirm="Remove <%= p.name %>? Their stars and chores go too.">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="btn ghost danger small">Remove</button>
+        </form>
+        <% } else { %>
+        <div class="row">
+            <span class="avatar pc-<%= p.color %>"><%= initials(p.name) %></span>
+            <strong class="grow"><%= p.name %></strong>
+        </div>
+        <% } %>
+    </li>
+    <% }) %>
+</ul>
+<% } %>
+
+<% if (canManage) { %>
+<form class="card stack" method="post" action="/people">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <h2>Add someone</h2>
+    <label>Name
+        <input name="name" maxlength="40" placeholder="Mia" required <%= people.length ? '' : 'autofocus' %>>
+    </label>
+    <fieldset>
+        <legend>Color</legend>
+        <div class="chips swatches">
+            <% colors.forEach((c) => { %>
+            <label class="chip swatch pc-<%= c %>"><input type="radio" name="color" value="<%= c %>" <%= c === nextColor ? 'checked' : '' %>><span class="dotc" title="<%= c %>"></span></label>
+            <% }) %>
+        </div>
+    </fieldset>
+    <button class="btn big">Add</button>
+</form>
+<% } %>
+<%- include('partials/foot') %>

@@ -1,0 +1,9 @@
+<%# The time zone picker. Pass `selected`. On the sign-up page the browser's own zone is picked for you (public/js/app.js). %>
+<select name="timezone" <%- locals.detect ? 'data-detect-zone' : '' %>>
+    <optgroup label="Common">
+        <% zoneGroups.common.forEach((z) => { %><option value="<%= z %>" <%= z === selected ? 'selected' : '' %>><%= z.replace(/_/g, ' ') %></option><% }) %>
+    </optgroup>
+    <optgroup label="All">
+        <% zoneGroups.other.forEach((z) => { %><option value="<%= z %>" <%= z === selected ? 'selected' : '' %>><%= z.replace(/_/g, ' ') %></option><% }) %>
+    </optgroup>
+</select>
