@@ -10,7 +10,7 @@ env:
   NODEJS_NAME: handledwaypoints
   WEB_NAME: handledwaypoints
   WEB_DIR: /var/www/html/${{ env.WEB_NAME }}
-  REPO_URL: git@${{ vars.LOCAL_GITEA_HOST }}:/allthewaypoints/${{ env.WEB_NAME }}.git
+  REPO_URL: git@${{ vars.LOCAL_GITEA_HOST }}:/allthewaypoints/handled.git
   DOCKER_DIR: /opt/${{ env.WEB_NAME }}
   GITEA_HOST: ${{ vars.LOCAL_GITEA_HOST }}
   IMAGE: ${{ vars.LOCAL_GITEA_HOST }}/web/handledwaypoints/handledwaypoints-test
