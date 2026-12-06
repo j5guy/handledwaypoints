@@ -1,3 +1,4 @@
 # Shell scripts must keep LF endings or the container entrypoint fails.
 *.sh text eol=lf
 Dockerfile text eol=lf
+.githooks/* text eol=lf
