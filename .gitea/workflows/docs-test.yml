@@ -1,0 +1,51 @@
+name: Sync documentation to the test docs site
+
+# Publishes docs/site to the TEST docs site whenever it changes on the test branch, so docs can be checked there
+# before they are merged to master (docs.yml then publishes them live).
+# Needs, in this repository's Settings > Actions: the variable DOCS_TEST_URL (https://handled-test.example.lan) and
+# the secret DOCS_TEST_TOKEN (an API token created on the TEST site, see docs.yml for the permissions), and the
+# space below must already exist there. Pages are created and updated, and --prune removes pages whose file is
+# gone; it only ever touches the test site. docs-admin/site goes to the administration space with ADMIN_DOCS_TEST_TOKEN.
+
+env:
+  REPO_URL: git@gitea.pinkham.lan:/allthewaypoints/handled.git
+  DOCS_SPACE: handled-waypoints
+  DOCS_ADMIN_SPACE: administration
+  DOCS_SOURCE: git:handledwaypoints
+
+on:
+  push:
+    branches:
+      - test
+    paths:
+      - 'docs/site/**'
+      - 'docs-admin/site/**'
+      - '.gitea/workflows/docs-test.yml'
+
+jobs:
+  docs-sync:
+    runs-on: web-test
+    steps:
+      - name: Sync docs/site to the test docs site
+        run: |
+          if [ -z "${{ vars.DOCS_TEST_URL }}" ] || [ -z "${{ secrets.DOCS_TEST_TOKEN }}" ]; then
+            echo "Set the DOCS_TEST_URL variable and the DOCS_TEST_TOKEN secret in this repository's Settings > Actions." >&2
+            exit 1
+          fi
+          work="$(mktemp -d)"
+          git clone --depth 1 --branch test "${{ env.REPO_URL }}" "$work/repo"
+          curl -fsSL "${{ vars.DOCS_TEST_URL }}/tools/docs-sync.js" -o "$work/docs-sync.js"
+          # curl trusts the system certificate store but Node does not unless told to; the test docs host's certificate is
+          # only verifiable through it.
+          NODE_USE_SYSTEM_CA=1 DOCS_URL="${{ vars.DOCS_TEST_URL }}" DOCS_TOKEN="${{ secrets.DOCS_TEST_TOKEN }}" DOCS_SOURCE="${{ env.DOCS_SOURCE }}" \
+            node "$work/docs-sync.js" "$work/repo/docs/site" --space "${{ env.DOCS_SPACE }}" --prune
+          rm -rf "$work"
+
+      - name: Sync docs-admin/site to the test docs site
+        run: |
+          work="$(mktemp -d)"
+          git clone --depth 1 --branch test "${{ env.REPO_URL }}" "$work/repo"
+          curl -fsSL "${{ vars.DOCS_TEST_URL }}/tools/docs-sync.js" -o "$work/docs-sync.js"
+          NODE_USE_SYSTEM_CA=1 DOCS_URL="${{ vars.DOCS_TEST_URL }}" DOCS_TOKEN="${{ secrets.ADMIN_DOCS_TEST_TOKEN }}" DOCS_SOURCE="${{ env.DOCS_SOURCE }}" \
+            node "$work/docs-sync.js" "$work/repo/docs-admin/site" --space "${{ env.DOCS_ADMIN_SPACE }}" --prune
+          rm -rf "$work"

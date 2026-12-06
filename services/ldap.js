@@ -168,8 +168,10 @@ async function signIn(typed, password) {
         du = new DirectoryUser({ username: p.username, status: auto ? 'active' : 'pending' });
         await audit.record(null, auto ? 'ldap.create' : 'ldap.request', p.username, p.dn);
     }
-    du.displayName = p.displayName;
-    du.email = (p.email || '').toLowerCase().slice(0, 120);
+    if (!du.edited) {
+        du.displayName = p.displayName;
+        du.email = (p.email || '').toLowerCase().slice(0, 120);
+    }
     if (du.status === 'pending') {
         await du.save();
         notifyAdmins(p).catch(() => {});
@@ -192,6 +194,21 @@ async function signIn(typed, password) {
     // In a shared house, being in the administrators group makes that person an administrator, not the whole house.
     const own = home.authSource === 'ldap' && home.username === p.username;
     return { house: home, person: du.person, admin: !!du.isAdmin || (own && !!home.isAdmin) };
+}
+
+// Makes sure an active directory person has a house and a profile (person) in it, without waiting for them to sign in.
+// Used when an administrator approves or moves someone, and when the users page is opened.
+async function ensureHome(du) {
+    if (du.status !== 'active') return du;
+    const cfg = await getConfig();
+    const p = { username: du.username, displayName: du.displayName, email: du.email };
+    const alive = du.person && (await Person.exists({ _id: du.person, household: du.house }));
+    if (du.house && alive) return du;
+    if (du.house && !(await Household.exists({ _id: du.house }))) du.house = null;
+    du.person = alive ? du.person : null;
+    await place(du, p, du.house ? { ...cfg, defaultHouse: String(du.house) } : cfg);
+    await du.save();
+    return du;
 }
 
 async function testConnection(cfg) {
@@ -241,4 +258,4 @@ async function saveConfig(b) {
 
 const settingsView = async () => { const c = await getConfig(); const { bindPassword, bindPasswordEnc, ...rest } = c; return { ...rest, hasPassword: !!(bindPassword || bindPasswordEnc) }; };
 
-module.exports = { DEFAULTS, PRESETS, getConfig, isEnabled, signIn, lookup, testConnection, tryLogin, saveConfig, settingsView, setClientFactory, profileOf, sanitize, sameDn, HOUSE_NAME_RE };
+module.exports = { ensureHome, DEFAULTS, PRESETS, getConfig, isEnabled, signIn, lookup, testConnection, tryLogin, saveConfig, settingsView, setClientFactory, profileOf, sanitize, sameDn, HOUSE_NAME_RE };

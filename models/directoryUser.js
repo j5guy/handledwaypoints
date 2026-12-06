@@ -12,6 +12,8 @@ const directoryUserSchema = new mongoose.Schema({
     person: { type: mongoose.Schema.Types.ObjectId, ref: 'Person', default: null },
     status: { type: String, enum: ['active', 'pending'], default: 'active' },
     isAdmin: { type: Boolean, default: false },
+    // An administrator changed the name or email here: the directory no longer overwrites them at sign-in.
+    edited: { type: Boolean, default: false },
     lastSignIn: { type: Date, default: null }
 }, { timestamps: true });
 

@@ -1,0 +1,49 @@
+name: Sync documentation to the docs site
+
+# Publishes docs/site/*.md to the docs site whenever they change on master. Needs, in this repository's
+# Settings > Actions: the variable DOCS_URL (e.g. https://docs.allthewaypoints.com) and the secret DOCS_TOKEN
+# (an API token from the docs app: Docs > Updates > API tokens, allowed to write the space below).
+# The tool pages are created and updated; --prune removes pages whose file is gone.
+# The handled-waypoints space must already exist on the docs site. docs-admin/site is published the same way to the
+# administration space, with the secret ADMIN_DOCS_TOKEN (a token allowed to write that space).
+
+env:
+  REPO_URL: git@gitea.pinkham.lan:/allthewaypoints/handled.git
+  DOCS_SPACE: handled-waypoints
+  DOCS_ADMIN_SPACE: administration
+  DOCS_SOURCE: git:handledwaypoints
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'docs/site/**'
+      - 'docs-admin/site/**'
+      - '.gitea/workflows/docs.yml'
+
+jobs:
+  docs-sync:
+    runs-on: web-prod
+    steps:
+      - name: Sync docs/site to the docs site
+        run: |
+          if [ -z "${{ vars.DOCS_URL }}" ] || [ -z "${{ secrets.DOCS_TOKEN }}" ]; then
+            echo "Set the DOCS_URL variable and the DOCS_TOKEN secret in this repository's Settings > Actions." >&2
+            exit 1
+          fi
+          work="$(mktemp -d)"
+          git clone --depth 1 --branch master "${{ env.REPO_URL }}" "$work/repo"
+          curl -fsSL "${{ vars.DOCS_URL }}/tools/docs-sync.js" -o "$work/docs-sync.js"
+          DOCS_URL="${{ vars.DOCS_URL }}" DOCS_TOKEN="${{ secrets.DOCS_TOKEN }}" DOCS_SOURCE="${{ env.DOCS_SOURCE }}" \
+            node "$work/docs-sync.js" "$work/repo/docs/site" --space "${{ env.DOCS_SPACE }}" --prune
+          rm -rf "$work"
+
+      - name: Sync docs-admin/site to the docs site
+        run: |
+          work="$(mktemp -d)"
+          git clone --depth 1 --branch master "${{ env.REPO_URL }}" "$work/repo"
+          curl -fsSL "${{ vars.DOCS_URL }}/tools/docs-sync.js" -o "$work/docs-sync.js"
+          DOCS_URL="${{ vars.DOCS_URL }}" DOCS_TOKEN="${{ secrets.ADMIN_DOCS_TOKEN }}" DOCS_SOURCE="${{ env.DOCS_SOURCE }}" \
+            node "$work/docs-sync.js" "$work/repo/docs-admin/site" --space "${{ env.DOCS_ADMIN_SPACE }}" --prune
+          rm -rf "$work"

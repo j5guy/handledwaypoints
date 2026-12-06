@@ -212,6 +212,17 @@ router.get('/admin/users', async (req, res) => {
         DirectoryUser.find({}).sort({ username: 1 }).populate('house', 'name').lean(),
         Household.find({}).sort({ name: 1 }).select('name').lean()
     ]);
+    // Anyone active who has no profile yet (signed in before profiles existed, or just approved) gets one now.
+    for (const u of users) {
+        if (u.status === 'active' && !(u.house && u.person)) {
+            const doc = await ldap.ensureHome(await DirectoryUser.findById(u._id));
+            u.house = houses.find((h) => String(h._id) === String(doc.house)) || u.house;
+            u.person = doc.person;
+        }
+    }
+    const people = await Person.find({ _id: { $in: users.map((u) => u.person).filter(Boolean) } }).select('name email').lean();
+    const byId = new Map(people.map((x) => [String(x._id), x]));
+    users.forEach((u) => { u.profile = byId.get(String(u.person)) || null; });
     res.render('admin/users', { title: 'Directory users', tab: '', waiting: users.filter((u) => u.status === 'pending'), users: users.filter((u) => u.status !== 'pending'), houses });
 });
 
@@ -225,6 +236,7 @@ router.post('/admin/users/:id/approve', async (req, res) => {
     if (!u) return missing(res);
     u.status = 'active';
     await u.save();
+    await ldap.ensureHome(u);
     await audit.record(req, 'directory.approve', u.username);
     req.flash('ok', `${u.displayName || u.username} can sign in now.`);
     back(res, '/admin/users');
@@ -242,8 +254,34 @@ router.post('/admin/users/:id/move', async (req, res) => {
     u.house = to._id;
     u.person = null;
     await u.save();
+    await ldap.ensureHome(u);
     await audit.record(req, 'directory.move', u.username, to.username);
     req.flash('ok', `${u.displayName || u.username} now opens ${to.name}.`);
+    back(res, '/admin/users');
+});
+
+// Name, email and administrator for a directory person. The name and email also go on their profile, and stay put when
+// the directory is asked again at sign-in. With an administrators group set, the group decides at each sign-in.
+router.post('/admin/users/:id/edit', async (req, res) => {
+    const u = await findUser(req);
+    if (!u) return missing(res);
+    const name = String(req.body.displayName || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+    const email = String(req.body.email || '').trim().toLowerCase().slice(0, 120);
+    if (!name) { req.flash('error', 'A name is needed.'); return back(res, '/admin/users'); }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { req.flash('error', 'That does not look like an email address.'); return back(res, '/admin/users'); }
+    u.displayName = name;
+    u.email = email;
+    u.edited = true;
+    u.isAdmin = req.body.isAdmin === '1';
+    await u.save();
+    if (u.person) await Person.updateOne({ _id: u.person }, { name, email });
+    const home = u.house ? await Household.findById(u.house) : null;
+    if (home && home.authSource === 'ldap' && home.username === u.username && home.isAdmin !== u.isAdmin) {
+        const lastOne = !u.isAdmin && (await Household.countDocuments({ isAdmin: true, _id: { $ne: home._id } })) === 0;
+        if (!lastOne) { home.isAdmin = u.isAdmin; await home.save(); }
+    }
+    await audit.record(req, 'directory.edit', u.username, u.isAdmin ? 'admin' : '');
+    req.flash('ok', `Saved ${name}.`);
     back(res, '/admin/users');
 });
 

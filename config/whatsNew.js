@@ -8,6 +8,14 @@
 // `notes`: optional fuller write-up, [{ title, text }] — plain text, no HTML.
 module.exports = [
     {
+        version: 'v0.5.2',
+        highlights: ['Directory people always have a profile, and administrators can edit their name, email and admin setting']
+    },
+    {
+        version: 'v0.5.1',
+        highlights: ['Fuller help pages for people and for administrators']
+    },
+    {
         version: 'v0.5.0',
         highlights: [
             'Pictures: everyone can have an avatar, and keeps the name they choose',

@@ -3,6 +3,7 @@ title: Admin panel
 summary: Name and look, sign-up, email, directory sign-in, houses and the log.
 space: administration
 path: handled-admin-panel
+parent: handled-waypoints-admin
 published: true
 sidebar_position: 2
 ---

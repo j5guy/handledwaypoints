@@ -1,6 +1,20 @@
 Handled Waypoints — Release Notes
 =================================
 
+0.5.2
+-----
+Directory users page.
+- Readable layout; each person has a card to edit display name, email and Administrator (`POST /admin/users/:id/edit`, also updates their profile; `DirectoryUser.edited` stops the directory overwriting the name/email at sign-in). With an administrators group set the group still decides at each sign-in.
+- `ldap.ensureHome(du)`: approving, moving, or opening the page gives an active person a house and a profile, so they show under People without having to sign in again.
+Upgrade: nothing to do.
+
+0.5.1
+-----
+Docs brought to the Coded/Balanced standard.
+- `DOCS_README.md`, `.gitea/workflows/docs.yml` (master) and `docs-test.yml` (test) publish `docs/site` to the `handled-waypoints` space and `docs-admin/site` to `administration`. Needs DOCS_URL/DOCS_TEST_URL variables and DOCS_TOKEN, ADMIN_DOCS_TOKEN, DOCS_TEST_TOKEN, ADMIN_DOCS_TEST_TOKEN secrets.
+- New admin pages: directory sign-in, email, security, updating. `test/docs.test.js` checks front matter.
+Upgrade: nothing to do.
+
 0.5.0
 -----
 Avatars, notification preferences, due and overdue reminders, and chore requests.

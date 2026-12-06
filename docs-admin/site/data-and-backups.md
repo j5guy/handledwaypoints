@@ -5,7 +5,7 @@ space: administration
 path: handled-data
 parent: handled-waypoints-admin
 published: true
-sidebar_position: 2
+sidebar_position: 3
 ---
 
 # Data and backups

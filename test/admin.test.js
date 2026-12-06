@@ -302,3 +302,31 @@ test('new directory people join the default house with their own profile; the li
         assert.equal(await Person().countDocuments({ household: o._id, name: 'Hal' }), 1);
     } finally { ldap.setClientFactory(null); }
 });
+
+test('directory users: approving gives a profile at once, and an administrator can edit name, email and admin', async () => {
+    const boss = await signup('editor', { name: 'Edit House' });
+    const home = await Household().findOne({ username: 'editor' }).lean();
+    const pending = await DirectoryUser().create({ username: 'ivy', displayName: 'Ivy', status: 'pending' });
+    await boss.post('/admin/directory', { enabled: '1', url: 'ldap://dir.example.lan', verifyCertificate: '1', searchBase: 'ou=p', searchFilter: '(uid={{username}})', usernameAttribute: 'uid', autoCreate: '1', defaultHouse: String(home._id) });
+    await boss.post(`/admin/users/${pending._id}/approve`);
+    let du = await DirectoryUser().findById(pending._id).lean();
+    assert.equal(String(du.house), String(home._id));
+    assert.equal(await Person().countDocuments({ household: home._id, name: 'Ivy' }), 1);
+
+    // A person who signed in before profiles existed gets one when the page is opened.
+    const old = await DirectoryUser().create({ username: 'jon', displayName: 'Jon', house: home._id, status: 'active' });
+    assert.match((await boss.get('/admin/users')).text, /Jon/);
+    assert.equal(await Person().countDocuments({ household: home._id, name: 'Jon' }), 1);
+
+    const r = await boss.post(`/admin/users/${old._id}/edit`, { displayName: 'Jonathan', email: 'JON@example.com', isAdmin: '1' });
+    assert.equal(r.status, 302);
+    du = await DirectoryUser().findById(old._id).lean();
+    assert.equal(du.displayName, 'Jonathan');
+    assert.equal(du.email, 'jon@example.com');
+    assert.equal(du.isAdmin, true);
+    const person = await Person().findById(du.person).lean();
+    assert.equal(person.name, 'Jonathan');
+    assert.equal(person.email, 'jon@example.com');
+    await boss.post(`/admin/users/${old._id}/edit`, { displayName: 'Jonathan', email: 'not-an-email' });
+    assert.equal((await DirectoryUser().findById(old._id).lean()).email, 'jon@example.com');
+});
