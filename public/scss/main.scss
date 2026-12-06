@@ -707,3 +707,30 @@ button.linkrow {
 // A card that is a fieldset: keep the title inside the card instead of sitting on its border.
 fieldset.card { gap: 0.6rem; legend { float: left; width: 100%; padding: 0; margin: 0 0 0.6rem; } legend + * { clear: both; } }
 .group-title { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0.6rem 0.25rem -0.4rem; }
+
+// Tables (Admin > Directory users) and pop-up cards.
+.tablecard { padding: 0.25rem 0.5rem; overflow-x: auto; }
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    th, td { text-align: left; padding: 0.7rem 0.5rem; vertical-align: middle; }
+    th { color: var(--muted); font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    tbody tr + tr td { border-top: 1px solid var(--soft); }
+    td.num { text-align: right; width: 1%; white-space: nowrap; }
+    td .small { display: block; overflow-wrap: anywhere; }
+}
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (max-width: 640px) { .hide-sm { display: none; } }
+
+dialog.popup {
+    background: var(--card);
+    color: var(--text, inherit);
+    border: 1px solid var(--soft);
+    border-radius: var(--radius);
+    padding: 1.1rem;
+    width: min(32rem, calc(100vw - 1.5rem));
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    box-shadow: var(--shadow);
+    &::backdrop { background: rgba(0, 0, 0, 0.55); }
+}

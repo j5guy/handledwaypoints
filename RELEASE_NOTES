@@ -1,6 +1,11 @@
 Handled Waypoints — Release Notes
 =================================
 
+0.5.3
+-----
+Directory users is a table (name, house, last sign-in, Edit); Edit opens the person's settings in a pop-up `<dialog>` (opener/closer handlers in `public/js/app.js`, `data-open` / `data-close`). On a phone only the name column and Edit show.
+Upgrade: nothing to do.
+
 0.5.2
 -----
 Directory users page.

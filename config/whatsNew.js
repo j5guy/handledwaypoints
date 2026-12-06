@@ -8,6 +8,10 @@
 // `notes`: optional fuller write-up, [{ title, text }] — plain text, no HTML.
 module.exports = [
     {
+        version: 'v0.5.3',
+        highlights: ['Directory users is now a table, with Edit opening a pop-up']
+    },
+    {
         version: 'v0.5.2',
         highlights: ['Directory people always have a profile, and administrators can edit their name, email and admin setting']
     },

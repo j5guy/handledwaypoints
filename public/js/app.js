@@ -166,6 +166,20 @@
         Object.keys(p).forEach(function (k) { if (form.elements[k]) form.elements[k].value = p[k]; });
     });
 
+    // Pop-up cards (Admin > Directory users): a button with data-open="id" opens that <dialog>; Close, Escape and a tap outside close it.
+    document.addEventListener('click', function (e) {
+        var t = e.target;
+        if (!t || !t.closest) return;
+        var open = t.closest('[data-open]');
+        if (open) {
+            var d = document.getElementById(open.getAttribute('data-open'));
+            if (d && d.showModal) d.showModal();
+            return;
+        }
+        if (t.closest('[data-close]')) { var dlg = t.closest('dialog'); if (dlg) dlg.close(); return; }
+        if (t.tagName === 'DIALOG' && t.classList.contains('popup')) t.close();
+    });
+
     // Sign-up: start on the time zone this device is in.
     var zone = document.querySelector('select[data-detect-zone]');
     if (zone && window.Intl && Intl.DateTimeFormat) {
