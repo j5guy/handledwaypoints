@@ -101,6 +101,8 @@ jobs:
           User=${{ env.NODEJS_NAME }}
           Group=${{ env.NODEJS_NAME }}
           WorkingDirectory=${{ env.WEB_DIR }}/
+          # npm needs a writable home for its cache and logs; systemd creates /var/lib/<name> for this account.
+          StateDirectory=${{ env.NODEJS_NAME }}
           Environment=HOME=/var/lib/${{ env.NODEJS_NAME }}
           NoNewPrivileges=true
           PrivateTmp=true
