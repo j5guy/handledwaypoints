@@ -20,6 +20,8 @@ secret (`/app/.secrets/session-secret` in Docker). Losing it signs everyone out,
 | `chores` | What, who, when, points. |
 | `completions` | One row per chore, person and day done, with the chore name and points copied in. |
 | `rewards`, `claims` | The reward list, and points spent (name and cost copied in; `status` is `new` until given). |
+| `notifications`, `chorerequests` | Each person's inbox, and chore requests. |
+| `directoryusers` | Who signs in with the directory, and which house they open. |
 | `settings` | One document: site name, look, sign-up, and the email and directory settings (their passwords are encrypted). |
 | `audits` | The Admin log. |
 | `sessions` | Sign-ins (managed by `connect-mongo`). |

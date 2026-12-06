@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 const Household = require('../models/household');
+const DirectoryUser = require('../models/directoryUser');
 const Person = require('../models/person');
 const Chore = require('../models/chore');
 const Completion = require('../models/completion');
@@ -28,9 +29,9 @@ const str = (v, max) => String(v || '').trim().replace(/\s+/g, ' ').slice(0, max
 
 router.get('/admin', async (req, res) => {
     const [houses, site, emailOn, ldapOn] = await Promise.all([
-        Household.countDocuments({ status: { $ne: 'pending' } }), siteSettings.get(), mailer.isConfigured(), ldap.isEnabled()
+        Household.countDocuments({}), siteSettings.get(), mailer.isConfigured(), ldap.isEnabled()
     ]);
-    res.render('admin/index', { title: 'Admin', tab: '', houses, pending: await Household.countDocuments({ status: 'pending' }), emailOn, ldapOn, signups: await siteSettings.signupsAllowed(houses), siteName: site.siteName });
+    res.render('admin/index', { title: 'Admin', tab: '', houses, pending: await DirectoryUser.countDocuments({ status: 'pending' }), emailOn, ldapOn, signups: await siteSettings.signupsAllowed(houses), siteName: site.siteName });
 });
 
 // ---- Name and look ----
@@ -141,6 +142,12 @@ router.post('/admin/email/test', async (req, res) => {
 
 // ---- Directory (LDAP / Active Directory) ----
 
+// The house choices for "new people join" are needed by every directory page.
+router.use('/admin/directory', async (req, res, next) => {
+    res.locals.houseChoices = await Household.find({}).sort({ name: 1 }).select('name').lean();
+    next();
+});
+
 const ldapPage = (extra) => ({ title: 'Directory', tab: '', presets: ldap.PRESETS, result: null, tried: null, errors: [], ...extra });
 
 router.get('/admin/directory', async (req, res) => res.render('admin/directory', ldapPage({ cfg: await ldap.settingsView() })));
@@ -152,7 +159,7 @@ async function formConfig(b) {
         ...cur, url: str(b.url, 400), startTLS: b.startTLS === '1', verifyCertificate: b.verifyCertificate === '1', bindDN: str(b.bindDN, 400),
         bindPassword: b.bindPassword ? String(b.bindPassword) : cur.bindPassword, searchBase: str(b.searchBase, 400),
         searchFilter: str(b.searchFilter, 400) || cur.searchFilter, usernameAttribute: str(b.usernameAttribute, 60) || 'uid',
-        nameAttribute: str(b.nameAttribute, 60) || 'cn', emailAttribute: str(b.emailAttribute, 60) || 'mail', autoCreate: b.autoCreate === '1', approval: b.approval === '1', autoGroup: str(b.autoGroup, 400),
+        nameAttribute: str(b.nameAttribute, 60) || 'cn', emailAttribute: str(b.emailAttribute, 60) || 'mail', autoCreate: b.autoCreate === '1', defaultHouse: String(b.defaultHouse || ''), approval: b.approval === '1', autoGroup: str(b.autoGroup, 400),
         requiredGroup: str(b.requiredGroup, 400), adminGroup: str(b.adminGroup, 400)
     };
 }
@@ -160,7 +167,7 @@ async function formConfig(b) {
 const formView = (b, hasPassword) => ({
     enabled: b.enabled === '1', url: String(b.url || ''), startTLS: b.startTLS === '1', verifyCertificate: b.verifyCertificate === '1', bindDN: String(b.bindDN || ''), hasPassword,
     searchBase: String(b.searchBase || ''), searchFilter: String(b.searchFilter || ''), usernameAttribute: String(b.usernameAttribute || ''), nameAttribute: String(b.nameAttribute || ''),
-    emailAttribute: String(b.emailAttribute || ''), autoCreate: b.autoCreate === '1', approval: b.approval === '1', autoGroup: String(b.autoGroup || ''), requiredGroup: String(b.requiredGroup || ''), adminGroup: String(b.adminGroup || '')
+    emailAttribute: String(b.emailAttribute || ''), autoCreate: b.autoCreate === '1', defaultHouse: String(b.defaultHouse || ''), approval: b.approval === '1', autoGroup: String(b.autoGroup || ''), requiredGroup: String(b.requiredGroup || ''), adminGroup: String(b.adminGroup || '')
 });
 
 router.post('/admin/directory', async (req, res) => {
@@ -194,18 +201,61 @@ router.post('/admin/directory/try', async (req, res) => {
 // ---- Houses ----
 
 router.get('/admin/houses', async (req, res) => {
-    const all = await Household.find({}).sort({ name: 1 }).select('name username authSource isAdmin status createdAt').lean();
-    res.render('admin/houses', { title: 'Houses', tab: '', houses: all.filter((h) => h.status !== 'pending'), waiting: all.filter((h) => h.status === 'pending') });
+    const houses = await Household.find({}).sort({ name: 1 }).select('name username authSource isAdmin createdAt').lean();
+    res.render('admin/houses', { title: 'Houses', tab: '', houses });
 });
 
-router.post('/admin/houses/:id/approve', async (req, res) => {
-    const h = await findHouse(req);
-    if (!h) return missing(res);
-    h.status = 'active';
-    await h.save();
-    await audit.record(req, 'house.approve', h.username);
-    req.flash('ok', `${h.name} can sign in now.`);
-    back(res, '/admin/houses');
+// ---- Directory users: everyone who signs in with the directory ----
+
+router.get('/admin/users', async (req, res) => {
+    const [users, houses] = await Promise.all([
+        DirectoryUser.find({}).sort({ username: 1 }).populate('house', 'name').lean(),
+        Household.find({}).sort({ name: 1 }).select('name').lean()
+    ]);
+    res.render('admin/users', { title: 'Directory users', tab: '', waiting: users.filter((u) => u.status === 'pending'), users: users.filter((u) => u.status !== 'pending'), houses });
+});
+
+async function findUser(req) {
+    if (!mongoose.isValidObjectId(req.params.id)) return null;
+    return DirectoryUser.findById(req.params.id);
+}
+
+router.post('/admin/users/:id/approve', async (req, res) => {
+    const u = await findUser(req);
+    if (!u) return missing(res);
+    u.status = 'active';
+    await u.save();
+    await audit.record(req, 'directory.approve', u.username);
+    req.flash('ok', `${u.displayName || u.username} can sign in now.`);
+    back(res, '/admin/users');
+});
+
+// Moves someone to another house. Their old profile stays where it was (its points are that house's); a new one is made
+// in the new house the next time they sign in.
+router.post('/admin/users/:id/move', async (req, res) => {
+    const u = await findUser(req);
+    if (!u) return missing(res);
+    const to = mongoose.isValidObjectId(req.body.house) ? await Household.findById(req.body.house) : null;
+    if (!to) { req.flash('error', 'Choose a house.'); return back(res, '/admin/users'); }
+    if (u.house) await Household.updateOne({ _id: u.house }, { $pull: { directoryUsers: u.username } });
+    if (!to.directoryUsers.includes(u.username)) { to.directoryUsers.push(u.username); await to.save(); }
+    u.house = to._id;
+    u.person = null;
+    await u.save();
+    await audit.record(req, 'directory.move', u.username, to.username);
+    req.flash('ok', `${u.displayName || u.username} now opens ${to.name}.`);
+    back(res, '/admin/users');
+});
+
+// Takes the person out (or declines a request). They can ask again by signing in, unless that is not allowed.
+router.post('/admin/users/:id/remove', async (req, res) => {
+    const u = await findUser(req);
+    if (!u) return missing(res);
+    if (u.house) await Household.updateOne({ _id: u.house }, { $pull: { directoryUsers: u.username } });
+    await u.deleteOne();
+    await audit.record(req, 'directory.remove', u.username);
+    req.flash('ok', `Removed ${u.displayName || u.username}.`);
+    back(res, '/admin/users');
 });
 
 async function findHouse(req) {

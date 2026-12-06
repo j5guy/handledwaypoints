@@ -15,6 +15,14 @@ Tap the person icon at the top. The first time, pick your name so the app knows 
 
 The **sun** at the top switches between light and dark right away, for you.
 
+## Your picture
+
+Choose a picture and it is cropped to a circle. It shows next to your name everywhere. **Use my initials** puts it back.
+
+## Messages
+
+What you are told about is chosen on this page too: see [Requests and messages](requests-and-messages).
+
 ## Not you?
 
 Press **Not Mia?** to pick someone else. House settings (name, time zone, PIN, password), Admin and Sign out are on the same page.

@@ -13,6 +13,10 @@
 
 <form class="card stack" method="post" action="<%= action %>" id="chore-form">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <% if (locals.request) { %>
+    <input type="hidden" name="fromRequest" value="<%= request._id %>">
+    <p class="flash good">From a request.<% if (request.note) { %> "<%= request.note %>"<% } %></p>
+    <% } %>
     <% if (error) { %><p class="flash bad" role="alert"><%= error %></p><% } %>
 
     <label>What
@@ -28,7 +32,7 @@
             <% people.forEach((p) => { %>
             <label class="chip pc-<%= p.color %>">
                 <input type="checkbox" name="people" value="<%= p.id %>" <%= picked.includes(p.id) ? 'checked' : '' %>>
-                <span class="avatar sm"><%= initials(p.name) %></span><span><%= p.name %></span>
+                <span class="avatar sm"><%- face(p) %></span><span><%= p.name %></span>
             </label>
             <% }) %>
         </div>
@@ -56,6 +60,11 @@
             <p class="hint">It stays on the list until someone does it.</p>
         </div>
     </fieldset>
+
+    <label>Due by (optional)
+        <input type="time" name="dueTime" value="<%= values.dueTime || '' %>">
+        <span class="hint">Reminders use this. Blank means the end of the day.</span>
+    </label>
 
     <fieldset>
         <legend>Points</legend>

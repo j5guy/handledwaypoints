@@ -1,7 +1,10 @@
 const mongoose = require('mongoose');
+const { avatarUrl } = require('../utils/format');
 const Household = require('../models/household');
 const Claim = require('../models/claim');
 const Person = require('../models/person');
+const ChoreRequest = require('../models/choreRequest');
+const Notification = require('../models/notification');
 const { grownUpMinutes } = require('../config/config');
 const safeNext = require('../utils/safeNext');
 
@@ -15,6 +18,9 @@ async function loadHousehold(req, res, next) {
     res.locals.hasPin = false;
     res.locals.canManage = false;
     res.locals.waiting = 0;
+    res.locals.requestsWaiting = 0;
+    res.locals.unread = 0;
+    res.locals.isAdmin = false;
     const id = req.session && req.session.householdId;
     if (id) {
         const house = await Household.findById(id).lean();
@@ -22,14 +28,23 @@ async function loadHousehold(req, res, next) {
             req.household = house;
             res.locals.household = house;
             res.locals.hasPin = !!house.pinHash;
+            // A directory person is an administrator by their own group, not because the shared house is one.
+            req.isAdmin = req.session.viaDirectory ? !!req.session.directoryAdmin : !!house.isAdmin;
+            res.locals.isAdmin = req.isAdmin;
             res.locals.canManage = canManage(req);
             // Who is using this device, if they said (Profile). Stale ids (a removed person) are forgotten.
             const pid = req.session.personId;
             if (pid) {
-                const me = mongoose.isValidObjectId(pid) ? await Person.findOne({ _id: pid, household: house._id }).lean() : null;
-                if (me) { req.person = me; res.locals.me = me; } else delete req.session.personId;
+                const me = mongoose.isValidObjectId(pid) ? await Person.findOne({ _id: pid, household: house._id }).select('-avatar.data').lean() : null;
+                if (me) {
+                    me.avatar = avatarUrl(me);
+                    req.person = me;
+                    res.locals.me = me;
+                    res.locals.unread = await Notification.countDocuments({ person: me._id, read: false });
+                } else delete req.session.personId;
             }
             res.locals.waiting = await Claim.countDocuments({ household: house._id, status: 'new' });
+            res.locals.requestsWaiting = await ChoreRequest.countDocuments({ household: house._id, status: 'pending' });
         } else {
             delete req.session.householdId;
         }

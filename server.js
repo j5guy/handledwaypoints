@@ -14,6 +14,7 @@ const pkg = require('./package.json');
     // Build indexes (the one that stops a chore being counted twice) before the first request.
     await Promise.all(Object.values(require('mongoose').models).map((m) => m.init()));
     await require('./services/migrations').run();
+    require('./services/reminders').start();
     const app = require('./app')();
     const server = app.listen(config.webPort, () => console.log(`${config.appName} v${pkg.version} listening on port ${config.webPort}`));
     const stop = () => server.close(() => process.exit(0));

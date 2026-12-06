@@ -365,6 +365,8 @@ fieldset {
     flex: none;
 
     &.sm { width: 30px; height: 30px; font-size: 0.75rem; }
+    overflow: hidden;
+    .avatar-img { width: 100%; height: 100%; object-fit: cover; display: block; }
 }
 
 // ---------- Lists ----------
@@ -677,7 +679,8 @@ label.toggle {
 
 // ---------- Profile ----------
 
-.profile-btn { color: var(--text); .avatar { width: 32px; height: 32px; } }
+.profile-btn { position: relative; color: var(--text);
+    .badge.dot { position: absolute; top: 0; right: 0; min-width: 1.1rem; height: 1.1rem; font-size: 0.65rem; } .avatar { width: 32px; height: 32px; } }
 button.linkrow {
     width: 100%;
     border: 0;
@@ -691,6 +694,14 @@ button.linkrow {
 
 .logo-preview { border-radius: 14px; object-fit: contain; background: var(--bg); border: 1px solid var(--soft); flex: none; }
 .icon-grid { gap: 0.4rem; }
-.icon-chip { padding: 0.25rem; width: 48px; justify-content: center; }
-fieldset.card { gap: 0.6rem; }
+// .chip.plain sets its own left padding, so this needs the same weight to center the picture.
+.chip.icon-chip {
+    padding: 0;
+    width: 48px;
+    height: 48px;
+    justify-content: center;
+    span { display: grid; place-items: center; width: 100%; height: 100%; }
+}
+// A card that is a fieldset: keep the title inside the card instead of sitting on its border.
+fieldset.card { gap: 0.6rem; legend { float: left; width: 100%; padding: 0; margin: 0 0 0.6rem; } legend + * { clear: both; } }
 .group-title { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0.6rem 0.25rem -0.4rem; }

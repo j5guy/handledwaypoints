@@ -11,7 +11,8 @@
 
 <h2 class="group-title">People and sign-in</h2>
 <ul class="list card menu">
-    <li><a class="row" href="/admin/houses"><%- icon('home') %><span class="grow"><strong>Houses</strong><span class="muted small"><%= houses %><%= pending ? ' · ' + pending + ' waiting' : '' %></span></span><%- icon('next') %></a></li>
+    <li><a class="row" href="/admin/houses"><%- icon('home') %><span class="grow"><strong>Houses</strong><span class="muted small"><%= houses %></span></span><%- icon('next') %></a></li>
+    <li><a class="row" href="/admin/users"><%- icon('user') %><span class="grow"><strong>Directory users</strong><span class="muted small"><%= pending ? pending + ' waiting' : 'Who signs in with the directory' %></span></span><%- icon('next') %></a></li>
     <li><a class="row" href="/admin/signup"><%- icon('people') %><span class="grow"><strong>Sign-up</strong><span class="muted small"><%= signups ? 'New houses can be made' : 'Closed' %></span></span><%- icon('next') %></a></li>
     <li><a class="row" href="/admin/directory"><%- icon('key') %><span class="grow"><strong>Directory sign-in</strong><span class="muted small"><%= ldapOn ? 'On' : 'Off' %></span></span><%- icon('next') %></a></li>
 </ul>

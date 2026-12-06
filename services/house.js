@@ -5,12 +5,13 @@ const Completion = require('../models/completion');
 const Claim = require('../models/claim');
 const Reward = require('../models/reward');
 const dates = require('./dates');
+const { avatarUrl } = require('../utils/format');
 const schedule = require('./schedule');
 
-const plainPerson = (p) => ({ id: String(p._id), name: p.name, color: p.color, grownUp: !!p.grownUp, email: p.email || '' });
+const plainPerson = (p) => ({ id: String(p._id), name: p.name, color: p.color, avatar: avatarUrl(p), grownUp: !!p.grownUp, email: p.email || '' });
 const plainChore = (c) => ({
     id: String(c._id), name: c.name, points: c.points, people: (c.people || []).map(String), mode: c.mode,
-    repeat: c.repeat, days: c.days || [], date: c.date || '', startDate: c.startDate
+    repeat: c.repeat, days: c.days || [], date: c.date || '', startDate: c.startDate, dueTime: c.dueTime || ''
 });
 const plainCompletion = (c) => ({
     id: String(c._id), chore: String(c.chore), choreName: c.choreName, person: String(c.person), slot: c.slot,
@@ -20,7 +21,7 @@ const plainClaim = (c) => ({ id: String(c._id), person: String(c.person), reward
 const plainReward = (p) => ({ id: String(p._id), name: p.name, cost: p.cost });
 
 async function people(house) {
-    const rows = await Person.find({ household: house._id }).sort({ position: 1, _id: 1 }).lean();
+    const rows = await Person.find({ household: house._id }).select('-avatar.data').sort({ position: 1, _id: 1 }).lean();
     return rows.map(plainPerson);
 }
 

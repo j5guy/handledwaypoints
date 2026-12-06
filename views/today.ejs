@@ -28,7 +28,7 @@
     <% board.rows.forEach((row) => { const t = totals.get(row.person.id); %>
     <section class="person pc-<%= row.person.color %> <%= row.allDone ? 'complete' : '' %>">
         <header>
-            <span class="avatar"><%= initials(row.person.name) %></span>
+            <span class="avatar"><%- face(row.person) %></span>
             <h2><%= row.person.name %></h2>
             <span class="count" title="Points to spend"><%- icon('points') %><%= t.balance %></span>
         </header>
@@ -81,7 +81,7 @@
                     <button class="chore done" aria-pressed="true">
                         <span class="check"><%- icon('check') %></span>
                         <span class="name"><%= item.chore.name %></span>
-                        <% if (item.by) { %><span class="by pc-<%= item.by.color %>"><span class="avatar sm"><%= initials(item.by.name) %></span></span><% } %>
+                        <% if (item.by) { %><span class="by pc-<%= item.by.color %>"><span class="avatar sm"><%- face(item.by) %></span></span><% } %>
                     </button>
                 </form>
                 <% } else { %>
@@ -95,7 +95,7 @@
                         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                         <input type="hidden" name="chore" value="<%= item.chore.id %>">
                         <input type="hidden" name="person" value="<%= p.id %>">
-                        <button class="pick pc-<%= p.color %>" title="<%= p.name %> did it"><span class="avatar"><%= initials(p.name) %></span></button>
+                        <button class="pick pc-<%= p.color %>" title="<%= p.name %> did it"><span class="avatar"><%- face(p) %></span></button>
                     </form>
                     <% }) %>
                 </div>

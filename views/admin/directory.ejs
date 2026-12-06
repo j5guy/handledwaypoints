@@ -51,6 +51,13 @@
 
     <h2>Who may</h2>
     <label class="toggle"><input type="checkbox" name="autoCreate" value="1" <%= cfg.autoCreate ? 'checked' : '' %>><span>Let new people sign up with the directory</span></label>
+    <label>New people join
+        <select name="defaultHouse">
+            <option value="">A house of their own</option>
+            <% houseChoices.forEach((h) => { %><option value="<%= h._id %>" <%= String(cfg.defaultHouse) === String(h._id) ? 'selected' : '' %>><%= h.name %></option><% }) %>
+        </select>
+        <span class="hint">Pick a house and everyone who signs in joins it with their own profile.</span>
+    </label>
     <label class="toggle"><input type="checkbox" name="approval" value="1" <%= cfg.approval ? 'checked' : '' %>><span>New people need approval</span></label>
     <label>Signs up without approval (optional)
         <input name="autoGroup" value="<%= cfg.autoGroup %>" autocapitalize="none" placeholder="cn=family,ou=groups,dc=example,dc=lan">

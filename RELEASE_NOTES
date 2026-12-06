@@ -1,6 +1,26 @@
 Handled Waypoints — Release Notes
 =================================
 
+0.5.0
+-----
+Avatars, notification preferences, due and overdue reminders, and chore requests.
+- **Avatars**: `Person.avatar` (a 128px square the page makes from the chosen picture; PNG/JPEG/WebP only, 40 KB max, magic bytes checked), served from `/avatar/:id` to the same house only with a sandbox CSP. `face(person)` in views draws the picture or the initials everywhere. A directory person's display name is only a starting point: editing it on Profile sticks across sign-ins.
+- **Notifications** (`models/notification.js`, `services/notify.js`): an inbox on Profile with a count on the person icon, plus an email if `Person.notify.email` and an address. Preferences on Profile (`Person.notify`): chore changes, due soon (lead 1/2/4/8 h), overdue, requests (grown-ups, on by default), email. Chore add/change/delete in `routes/chores.js` notify everyone who opted in except the person who did it.
+- **Reminders** (`services/reminders.js`): `tick()` every five minutes from `server.js`; each reminder has a unique key (person, chore, day) so it is sent once. `Chore.dueTime` (HH:MM, optional); blank means end of day; a one-off left over from an earlier day is overdue. Only done where someone has turned reminders on.
+- **Requests** (`models/choreRequest.js`, `routes/requests.js`, `views/requests.ejs`): anyone with a profile asks for a one-off (date) or regular chore (days); grown-ups (behind the PIN) add it as is, add it from the prefilled chore form (`/chores/new?request=ID`, answered when saved), or deny with a reason; the asker is notified and can take back a waiting request. Badge on the Chores tab for grown-ups.
+- Tests: 76 (`test/notify.test.js`, avatar tests in `test/profile.test.js`).
+Upgrade: nothing to do; everything is off until someone turns it on.
+
+0.4.0
+-----
+Directory people join a chosen house instead of each getting one, and administrators can see them.
+- `models/directoryUser.js`: one record per directory account (house, profile, status, admin, last sign-in). `services/ldap.js` `signIn` creates it; `place()` puts the person in `ldap.defaultHouse` (or, with none chosen, a house of their own as before) and makes a `Person` for them there. The session remembers the person (`personId`), so the profile is right on first use.
+- Approval moved from the house to the person: pending people are `DirectoryUser.status 'pending'` and have no house until they sign in after approval. `Household.status` is gone.
+- Administrator rights for a directory person come from the administrators group on that person (`session.directoryAdmin`), never from the shared house being an administrator. Houses made by 0.2/0.3 for directory people are adopted at their next sign-in.
+- Admin > Directory users: waiting list (approve / decline), everyone else with their house and last sign-in, move to another house, remove. Admin > Directory: "New people join" picker.
+- Tests: 68.
+Upgrade: nothing to do.
+
 0.3.0
 -----
 Profiles, a light/dark button, admin-chosen icons and logo, a tidier Admin, and approval for directory sign-up.

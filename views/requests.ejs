@@ -1,0 +1,75 @@
+<%- include('partials/head') %>
+<%
+    const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+%>
+<div class="page-head">
+    <h1>Requests</h1>
+    <a class="btn ghost" href="/chores">Chores</a>
+</div>
+
+<form class="card stack" method="post" action="/requests" id="request-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <h2>Ask for something</h2>
+    <% if (!me) { %><p class="muted">Pick who you are on <a href="/profile">your profile</a> first.</p><% } %>
+    <label>What
+        <input name="name" maxlength="80" placeholder="Walk the dog" required>
+    </label>
+    <label>Anything to add? (optional)
+        <input name="note" maxlength="200" placeholder="Saturday morning, 20 minutes">
+    </label>
+    <fieldset>
+        <legend>When</legend>
+        <div class="chips">
+            <label class="chip plain"><input type="radio" name="repeat" value="once" checked><span>Just once</span></label>
+            <label class="chip plain"><input type="radio" name="repeat" value="days"><span>Regularly</span></label>
+        </div>
+        <div id="req-date"><input type="date" name="date" value="<%= today %>"></div>
+        <div class="chips days" id="req-days" hidden>
+            <% DAYS.forEach((d, i) => { %>
+            <label class="chip plain day"><input type="checkbox" name="days" value="<%= i %>"><span><%= d %></span></label>
+            <% }) %>
+        </div>
+    </fieldset>
+    <button class="btn" <%= me ? '' : 'disabled' %>>Send</button>
+</form>
+
+<section class="card stack">
+    <h2>Waiting</h2>
+    <% if (!pending.length) { %><p class="muted">Nothing waiting.</p><% } %>
+    <ul class="list">
+        <% pending.forEach((r) => { %>
+        <li class="stack">
+            <div class="row">
+                <% if (r.who) { %><span class="avatar sm pc-<%= r.who.color %>"><%- face(r.who) %></span><% } %>
+                <span class="grow"><strong><%= r.name %></strong><span class="muted small"><%= r.who ? r.who.name : '' %> · <%= r.when %><%= r.note ? ' · ' + r.note : '' %></span></span>
+            </div>
+            <% if (canManage) { %>
+            <div class="row">
+                <form method="post" action="/requests/<%= r._id %>/approve"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn small">Add it</button></form>
+                <a class="btn ghost small" href="/chores/new?request=<%= r._id %>">Change first</a>
+            </div>
+            <form class="row" method="post" action="/requests/<%= r._id %>/deny">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input class="grow" name="reply" maxlength="200" placeholder="Reason (optional)" aria-label="Reason">
+                <button class="btn ghost danger small">Not now</button>
+            </form>
+            <% } else if (me && String(r.person) === String(me._id)) { %>
+            <form method="post" action="/requests/<%= r._id %>/cancel"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn ghost small">Take it back</button></form>
+            <% } %>
+        </li>
+        <% }) %>
+    </ul>
+    <% if (pending.length && !canManage && hasPin) { %><p><a class="btn ghost" href="/unlock?next=/requests"><%- icon('lock') %>Grown-ups</a></p><% } %>
+</section>
+
+<% if (recent.length) { %>
+<section class="card stack">
+    <h2>Answered</h2>
+    <ul class="list">
+        <% recent.forEach((r) => { %>
+        <li><strong><%= r.name %></strong> <span class="muted small"><%= r.who ? r.who.name : '' %> · <%= r.status === 'approved' ? 'Added' : 'Not now' %><%= r.reply ? ': ' + r.reply : '' %></span></li>
+        <% }) %>
+    </ul>
+</section>
+<% } %>
+<%- include('partials/foot') %>

@@ -12,6 +12,8 @@ test.beforeEach(async () => {
 
 const Household = () => require('../models/household');
 const Settings = () => require('../models/settings');
+const DirectoryUser = () => require('../models/directoryUser');
+const Person = () => require('../models/person');
 
 async function signup(username, extra = {}) {
     const b = new Browser(ctx.base);
@@ -246,12 +248,57 @@ test('directory sign-up can need approval, except for an auto-sign-up group', as
         const wait = await dan.post('/signin', { username: 'dan', password: 'dan-pass-1' });
         assert.equal(wait.status, 401);
         assert.match(wait.text, /needs to approve you/);
-        const h = await Household().findOne({ username: 'dan' }).lean();
+        const h = await DirectoryUser().findOne({ username: 'dan' }).lean();
         assert.equal(h.status, 'pending');
+        assert.equal(await Household().countDocuments({ username: 'dan' }), 0);
         assert.equal((await dan.post('/signin', { username: 'dan', password: 'dan-pass-1' })).status, 401);
-        assert.match((await boss.get('/admin/houses')).text, /Waiting for approval/);
+        assert.match((await boss.get('/admin/users')).text, /Waiting for approval/);
 
-        await boss.post(`/admin/houses/${h._id}/approve`);
+        await boss.post(`/admin/users/${h._id}/approve`);
         assert.equal((await dan.post('/signin', { username: 'dan', password: 'dan-pass-1' })).status, 302);
+    } finally { ldap.setClientFactory(null); }
+});
+
+test('new directory people join the default house with their own profile; the list shows them; they can be moved', async () => {
+    const ldap = require('../services/ldap');
+    ldap.setClientFactory(fakeDirectory([
+        { dn: 'uid=gus,ou=p', uid: 'gus', cn: 'Gus G', mail: 'gus@example.com', password: 'gus-pass-1', memberOf: ['cn=admins,ou=g'] },
+        { dn: 'uid=hal,ou=p', uid: 'hal', cn: 'Hal', password: 'hal-pass-1' }
+    ]));
+    try {
+        const boss = await signup('hostess', { name: 'The Family' });
+        const family = await Household().findOne({ username: 'hostess' }).lean();
+        await boss.post('/admin/directory', {
+            enabled: '1', url: 'ldap://dir.example.lan', verifyCertificate: '1', searchBase: 'ou=p', searchFilter: '(uid={{username}})',
+            usernameAttribute: 'uid', nameAttribute: 'cn', emailAttribute: 'mail', autoCreate: '1', defaultHouse: String(family._id), adminGroup: 'cn=admins,ou=g'
+        });
+        const gus = new Browser(ctx.base);
+        assert.equal((await gus.post('/signin', { username: 'gus', password: 'gus-pass-1' })).status, 302);
+        const hal = new Browser(ctx.base);
+        assert.equal((await hal.post('/signin', { username: 'hal', password: 'hal-pass-1' })).status, 302);
+
+        // Nobody got a house of their own; both are in the family, each with a profile.
+        assert.equal(await Household().countDocuments({}), 1);
+        const people = await Person().find({ household: family._id }).lean();
+        assert.deepEqual(people.map((p) => p.name).sort(), ['Gus G', 'Hal']);
+        assert.equal((await Household().findById(family._id).lean()).directoryUsers.length, 2);
+        // The device already knows who they are, and only the one in the admin group is an administrator.
+        assert.match((await gus.get('/profile')).text, /Not Gus G?/);
+        assert.equal((await gus.get('/admin')).status, 200);
+        assert.equal((await hal.get('/admin')).status, 404);
+
+        const list = (await boss.get('/admin/users')).text;
+        assert.match(list, /Gus G/);
+        assert.match(list, /The Family/);
+
+        await boss.post('/admin/houses', {}).catch(() => {});
+        const other = new Browser(ctx.base);
+        await other.post('/signup', { name: 'Other', username: 'otherhouse', password: 'correct-horse-1', timezone: 'UTC' });
+        const o = await Household().findOne({ username: 'otherhouse' }).lean();
+        const du = await DirectoryUser().findOne({ username: 'hal' }).lean();
+        await boss.post(`/admin/users/${du._id}/move`, { house: String(o._id) });
+        assert.equal((await DirectoryUser().findOne({ username: 'hal' }).lean()).house.toString(), String(o._id));
+        assert.equal((await new Browser(ctx.base).post('/signin', { username: 'hal', password: 'hal-pass-1' })).status, 302);
+        assert.equal(await Person().countDocuments({ household: o._id, name: 'Hal' }), 1);
     } finally { ldap.setClientFactory(null); }
 });

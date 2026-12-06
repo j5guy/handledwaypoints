@@ -21,7 +21,7 @@
     </a>
     <nav class="tabs" aria-label="Pages">
         <a href="/" class="<%= tab === 'today' ? 'on' : '' %>"><%- slot('today') %><span>Today</span></a>
-        <a href="/chores" class="<%= tab === 'chores' ? 'on' : '' %>"><%- slot('chores') %><span>Chores</span></a>
+        <a href="/chores" class="<%= tab === 'chores' ? 'on' : '' %>"><%- slot('chores') %><span>Chores</span><% if (requestsWaiting && me && me.grownUp) { %><b class="badge"><%= requestsWaiting %></b><% } %></a>
         <a href="/points" class="<%= tab === 'points' ? 'on' : '' %>"><%- slot('points') %><span>Points</span><% if (waiting) { %><b class="badge"><%= waiting %></b><% } %></a>
         <a href="/people" class="<%= tab === 'people' ? 'on' : '' %>"><%- slot('people') %><span>People</span></a>
     </nav>
@@ -43,8 +43,8 @@
             <input type="hidden" name="next" value="<%= path %>">
             <button class="icon-btn" title="Light or dark" aria-label="Switch between light and dark"><%- slot('theme') %></button>
         </form>
-        <% if (household.isAdmin) { %><a class="icon-btn <%= path.startsWith('/admin') ? 'on' : '' %>" href="/admin" title="Admin" aria-label="Admin"><%- slot('admin') %></a><% } %>
-        <a class="icon-btn profile-btn <%= tab === 'profile' || tab === 'settings' ? 'on' : '' %> <%= me ? 'pc-' + me.color : '' %>" href="/profile" title="<%= me ? me.name : 'Profile' %>" aria-label="Profile"><% if (me) { %><span class="avatar sm"><%= initials(me.name) %></span><% } else { %><%- slot('profile') %><% } %></a>
+        <% if (isAdmin) { %><a class="icon-btn <%= path.startsWith('/admin') ? 'on' : '' %>" href="/admin" title="Admin" aria-label="Admin"><%- slot('admin') %></a><% } %>
+        <a class="icon-btn profile-btn <%= tab === 'profile' || tab === 'settings' ? 'on' : '' %> <%= me ? 'pc-' + me.color : '' %>" href="/profile" title="<%= me ? me.name : 'Profile' %>" aria-label="Profile"><% if (me) { %><span class="avatar sm"><%- face(me) %></span><% } else { %><%- slot('profile') %><% } %><% if (unread) { %><b class="badge dot"><%= unread %></b><% } %></a>
     </div>
 </header>
 <% } %>

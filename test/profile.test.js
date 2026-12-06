@@ -99,3 +99,64 @@ test('non-administrators cannot change icons or the logo', async () => {
     assert.equal((await other.post('/admin/icons', { today: 'trophy' })).status, 404);
     assert.equal((await other.post('/admin/logo', { remove: '1' })).status, 404);
 });
+
+// 1x1 transparent PNG
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+test('a picture: saved, shown, private to the house, and only real images', async () => {
+    const b = await house('pics');
+    const mia = await Person().findOne({ name: 'Mia' }).lean();
+    // Without choosing who you are, there is nothing to change.
+    await b.post('/profile/avatar', { avatar: PNG });
+    assert.equal((await Person().findById(mia._id).lean()).avatar.mime, '');
+
+    await b.post('/profile/switch', { person: String(mia._id) });
+    await b.post('/profile/avatar', { avatar: 'data:image/png;base64,' + Buffer.from('<script>alert(1)</script>').toString('base64') });
+    assert.equal((await Person().findById(mia._id).lean()).avatar.mime, '');
+    await b.post('/profile/avatar', { avatar: 'data:image/svg+xml;base64,' + Buffer.from('<svg/>').toString('base64') });
+    assert.equal((await Person().findById(mia._id).lean()).avatar.mime, '');
+
+    await b.post('/profile/avatar', { avatar: PNG });
+    assert.equal((await Person().findById(mia._id).lean()).avatar.mime, 'image/png');
+    const img = await b.get(`/avatar/${mia._id}`);
+    assert.equal(img.status, 200);
+    assert.equal(img.headers.get('content-type'), 'image/png');
+    assert.match(img.headers.get('content-security-policy'), /sandbox/);
+    assert.ok((await b.get('/')).text.includes(`avatar-img" src="/avatar/${mia._id}?v=1"`));
+
+    // Another house cannot see it, and neither can someone signed out.
+    const other = new Browser(ctx.base);
+    await other.post('/signup', { name: 'Other', username: 'otherpics', password: 'correct-horse-1', timezone: 'UTC' });
+    assert.equal((await other.get(`/avatar/${mia._id}`)).status, 404);
+    assert.equal((await new Browser(ctx.base).get(`/avatar/${mia._id}`)).status, 302);
+
+    await b.post('/profile/avatar', { remove: '1' });
+    assert.equal((await b.get(`/avatar/${mia._id}`)).status, 404);
+});
+
+test('a directory person keeps the display name they choose', async () => {
+    const ldap = require('../services/ldap');
+    const users = [{ dn: 'uid=ida,ou=p', uid: 'ida', cn: 'Ida Directory', password: 'ida-pass-1' }];
+    ldap.setClientFactory(() => ({
+        async bind(dn, pw) { if (dn !== 'uid=ida,ou=p' || pw !== 'ida-pass-1') { const e = new Error('bad'); e.name = 'InvalidCredentialsError'; throw e; } },
+        async search() { return { searchEntries: users.map(({ password, ...e }) => e) }; },
+        async unbind() {}
+    }));
+    try {
+        const boss = new Browser(ctx.base);
+        await boss.post('/signup', { name: 'Boss', username: 'bossy', password: 'correct-horse-1', timezone: 'UTC' });
+        await boss.post('/admin/directory', { enabled: '1', url: 'ldap://x.example.lan', verifyCertificate: '1', searchBase: 'ou=p', searchFilter: '(uid={{username}})', usernameAttribute: 'uid', nameAttribute: 'cn', autoCreate: '1' });
+        const ida = new Browser(ctx.base);
+        await ida.post('/signin', { username: 'ida', password: 'ida-pass-1' });
+        assert.equal((await Person().findOne({ name: 'Ida Directory' }).lean()).name, 'Ida Directory');
+        await ida.post('/profile', { name: 'Idy', color: 'teal', email: '' });
+        await ida.post('/profile/avatar', { avatar: PNG });
+        // Signing in again does not put the directory's name back.
+        const again = new Browser(ctx.base);
+        await again.post('/signin', { username: 'ida', password: 'ida-pass-1' });
+        const p = await Person().findOne({ name: 'Idy' }).lean();
+        assert.ok(p);
+        assert.equal(p.avatar.mime, 'image/png');
+        assert.match((await again.get('/profile')).text, /Not Idy\?/);
+    } finally { ldap.setClientFactory(null); }
+});

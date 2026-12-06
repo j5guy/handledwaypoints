@@ -9,7 +9,11 @@ const bcrypt = require('bcrypt');
 const crypto = require('crypto');
 const { Client } = require('ldapts');
 const Settings = require('../models/settings');
+const mongoose = require('mongoose');
 const Household = require('../models/household');
+const DirectoryUser = require('../models/directoryUser');
+const Person = require('../models/person');
+const colors = require('../config/colors');
 const dir = require('./ldapDirectory');
 const audit = require('./audit');
 const siteSettings = require('./settings');
@@ -18,7 +22,7 @@ const secretCrypto = require('../utils/secretCrypto');
 const DEFAULTS = {
     enabled: false, url: '', startTLS: false, verifyCertificate: true, bindDN: '', bindPasswordEnc: '', searchBase: '',
     searchFilter: '(uid={{username}})', usernameAttribute: 'uid', nameAttribute: 'cn', emailAttribute: 'mail',
-    autoCreate: true, approval: false, autoGroup: '', requiredGroup: '', adminGroup: ''
+    autoCreate: true, defaultHouse: '', approval: false, autoGroup: '', requiredGroup: '', adminGroup: ''
 };
 
 // The buttons on the admin page only fill in the form.
@@ -109,7 +113,35 @@ async function lookup(username, password, cfg) {
     }
 }
 
-// Signs a person in with the directory. Resolves { house } or { denied: 'message' }; { denied: null } = directory is off.
+// Where a directory person lives: the house the administrator chose as the default (so the family shares one), or, with no
+// default chosen, a house of their own. Either way they get a profile (person) inside it.
+async function place(du, p, cfg) {
+    let house = null;
+    if (cfg.defaultHouse && mongoose.isValidObjectId(cfg.defaultHouse)) house = await Household.findById(cfg.defaultHouse);
+    if (house) {
+        if (!house.directoryUsers.includes(du.username)) house.directoryUsers.push(du.username);
+    } else {
+        house = new Household({
+            name: `${p.displayName || p.username}'s house`.slice(0, 60), username: p.username, authSource: 'ldap',
+            passwordHash: await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 4), timezone: await siteSettings.defaultTimezone()
+        });
+    }
+    if (p.email && !house.email) house.email = p.email.toLowerCase().slice(0, 120);
+    await house.save();
+    du.house = house._id;
+    if (!du.person || !(await Person.exists({ _id: du.person }))) {
+        const used = new Set((await Person.find({ household: house._id }).select('color').lean()).map((x) => x.color));
+        const last = await Person.findOne({ household: house._id }).sort({ position: -1 }).lean();
+        const person = await Person.create({
+            household: house._id, name: (p.displayName || p.username).slice(0, 40), email: (p.email || '').toLowerCase().slice(0, 120),
+            color: colors.find((c) => !used.has(c)) || colors[0], position: last ? last.position + 1 : 0
+        });
+        du.person = person._id;
+    }
+    return house;
+}
+
+// Signs a person in with the directory. Resolves { house, person, admin } or { denied: 'message' }; { denied: null } = off.
 async function signIn(typed, password) {
     const cfg = await getConfig();
     if (!cfg.enabled || !cfg.url || !cfg.searchBase) return { denied: null };
@@ -119,33 +151,47 @@ async function signIn(typed, password) {
     if (!p.allowed) return { denied: 'Your directory account is not in the group that may use this site.', reason: 'group' };
     if (!HOUSE_NAME_RE.test(p.username)) return { denied: `The directory name "${p.username}" cannot be used as a sign-in name here.`, reason: 'username' };
 
-    let house = await Household.findOne({ authSource: 'ldap', $or: [{ username: p.username }, { directoryUsers: p.username }] });
-    if (house && house.status === 'pending') return { denied: WAITING, reason: 'pending' };
-    let pending = false;
-    if (!house) {
-        if (await Household.exists({ username: p.username })) {
+    let du = await DirectoryUser.findOne({ username: p.username });
+    if (!du) {
+        // Houses made by version 0.2 and 0.3 for directory people are adopted the first time they sign in again.
+        const old = await Household.findOne({ authSource: 'ldap', $or: [{ username: p.username }, { directoryUsers: p.username }] });
+        if (old) du = new DirectoryUser({ username: p.username, house: old._id });
+    }
+    if (du && du.status === 'pending') return { denied: WAITING, reason: 'pending' };
+    if (!du) {
+        if (await Household.exists({ username: p.username, authSource: 'local' })) {
             return { denied: `A house named ${p.username} already exists here with its own password. Sign in with that password.`, reason: 'local-conflict' };
         }
-        if (!cfg.autoCreate) return { denied: 'No house is set up for you yet. Ask an administrator.', reason: 'not-provisioned' };
+        if (!cfg.autoCreate) return { denied: 'You have not been set up yet. Ask an administrator.', reason: 'not-provisioned' };
         // With approval on, only members of the auto-sign-up group (if one is set) get in straight away.
         const auto = !cfg.approval || (!!cfg.autoGroup && p.groups.some((g) => sameDn(g, cfg.autoGroup)));
-        pending = !auto;
-        house = new Household({
-            status: pending ? 'pending' : 'active', name: `${p.displayName || p.username}'s house`.slice(0, 60), username: p.username, authSource: 'ldap',
-            passwordHash: await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 4), timezone: await siteSettings.defaultTimezone()
-        });
-        await audit.record(null, pending ? 'ldap.request' : 'ldap.create', p.username, p.dn);
+        du = new DirectoryUser({ username: p.username, status: auto ? 'active' : 'pending' });
+        await audit.record(null, auto ? 'ldap.create' : 'ldap.request', p.username, p.dn);
     }
-    if (p.email && !house.email) house.email = p.email.toLowerCase().slice(0, 120);
+    du.displayName = p.displayName;
+    du.email = (p.email || '').toLowerCase().slice(0, 120);
+    if (du.status === 'pending') {
+        await du.save();
+        notifyAdmins(p).catch(() => {});
+        return { denied: WAITING, reason: 'pending' };
+    }
+    const house = du.house ? await Household.findById(du.house) : null;
+    const home = house || await place(du, p, cfg);
+    if (house && !du.person) await place(du, p, { ...cfg, defaultHouse: String(house._id) });
     if (cfg.adminGroup) {
-        // Never demote the last administrator: that would lock everyone out of Admin.
-        const demoting = !p.isAdmin && house.isAdmin;
-        const lastOne = demoting && (await Household.countDocuments({ isAdmin: true, _id: { $ne: house._id } })) === 0;
-        if (!lastOne) house.isAdmin = p.isAdmin;
+        du.isAdmin = p.isAdmin;
+        // A house of their own is itself an administrator, but never demote the last one.
+        if (home.authSource === 'ldap' && home.username === p.username) {
+            const demoting = !p.isAdmin && home.isAdmin;
+            const lastOne = demoting && (await Household.countDocuments({ isAdmin: true, _id: { $ne: home._id } })) === 0;
+            if (!lastOne) { home.isAdmin = p.isAdmin; await home.save(); }
+        }
     }
-    await house.save();
-    if (pending) { notifyAdmins(p).catch(() => {}); return { denied: WAITING, reason: 'pending' }; }
-    return { house };
+    du.lastSignIn = new Date();
+    await du.save();
+    // In a shared house, being in the administrators group makes that person an administrator, not the whole house.
+    const own = home.authSource === 'ldap' && home.username === p.username;
+    return { house: home, person: du.person, admin: !!du.isAdmin || (own && !!home.isAdmin) };
 }
 
 async function testConnection(cfg) {
@@ -157,11 +203,17 @@ async function tryLogin(username, password, cfg) {
     const r = await lookup(username, password, cfg);
     if (!r.ok) return { ok: false, message: r.message, detail: r.detail };
     const p = r.profile;
-    const existing = await Household.findOne({ $or: [{ username: p.username }, { directoryUsers: p.username }] });
+    const known = await DirectoryUser.findOne({ username: p.username }).populate('house', 'name');
+    const legacy = known ? null : await Household.findOne({ authSource: 'ldap', $or: [{ username: p.username }, { directoryUsers: p.username }] });
+    const target = cfg.defaultHouse && mongoose.isValidObjectId(cfg.defaultHouse) ? await Household.findById(cfg.defaultHouse) : null;
     let house;
-    if (!existing) house = !cfg.autoCreate ? 'none (automatic creation is off)' : cfg.approval && !(cfg.autoGroup && p.groups.some((g) => sameDn(g, cfg.autoGroup))) ? 'none yet (a request would wait for approval)' : 'none yet (one would be made)';
-    else if (existing.authSource === 'ldap') house = `opens "${existing.name}"`;
-    else house = 'a house with its own password has this name (sign-in would be refused)';
+    if (known && known.status === 'pending') house = 'waiting for approval';
+    else if (known && known.house) house = `opens "${known.house.name}"`;
+    else if (legacy) house = `opens "${legacy.name}"`;
+    else if (await Household.exists({ username: p.username, authSource: 'local' })) house = 'a house with its own password has this name (sign-in would be refused)';
+    else if (!cfg.autoCreate) house = 'none (new people are not let in)';
+    else if (cfg.approval && !(cfg.autoGroup && p.groups.some((g) => sameDn(g, cfg.autoGroup)))) house = 'a request would wait for approval';
+    else house = target ? `would join "${target.name}"` : 'a house of their own would be made';
     return { ok: true, profile: p, house, role: cfg.adminGroup ? (p.isAdmin ? 'administrator' : 'regular') : 'unchanged' };
 }
 
@@ -175,7 +227,7 @@ async function saveConfig(b) {
         bindDN: str(b.bindDN), bindPasswordEnc: b.clearPassword === '1' ? '' : b.bindPassword ? secretCrypto.encrypt(String(b.bindPassword)) : (cur.bindPasswordEnc || ''),
         searchBase: str(b.searchBase), searchFilter: str(b.searchFilter) || DEFAULTS.searchFilter,
         usernameAttribute: str(b.usernameAttribute, 60) || 'uid', nameAttribute: str(b.nameAttribute, 60) || 'cn', emailAttribute: str(b.emailAttribute, 60) || 'mail',
-        autoCreate: b.autoCreate === '1', approval: b.approval === '1', autoGroup: str(b.autoGroup), requiredGroup: str(b.requiredGroup), adminGroup: str(b.adminGroup)
+        autoCreate: b.autoCreate === '1', defaultHouse: mongoose.isValidObjectId(b.defaultHouse) ? String(b.defaultHouse) : '', approval: b.approval === '1', autoGroup: str(b.autoGroup), requiredGroup: str(b.requiredGroup), adminGroup: str(b.adminGroup)
     };
     const problems = [];
     if (next.url && !/^ldaps?:\/\/[^\s]+$/i.test(next.url)) problems.push('The server address must start with ldap:// or ldaps://.');

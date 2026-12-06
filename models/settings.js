@@ -39,6 +39,7 @@ const settingsSchema = new mongoose.Schema({
         nameAttribute: { type: String, default: 'cn' },
         emailAttribute: { type: String, default: 'mail' },
         autoCreate: { type: Boolean, default: true },
+        defaultHouse: { type: String, default: '' },
         approval: { type: Boolean, default: false },
         autoGroup: { type: String, default: '' },
         requiredGroup: { type: String, default: '' },

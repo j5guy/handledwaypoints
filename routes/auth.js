@@ -28,9 +28,12 @@ function regenerate(req) {
     return new Promise((resolve, reject) => req.session.regenerate((err) => (err ? reject(err) : resolve())));
 }
 
-async function signIn(req, house) {
+async function signIn(req, house, extra = {}) {
     await regenerate(req);
     req.session.householdId = String(house._id);
+    // A directory person is also known by name on this device, and may be an administrator without their house being one.
+    if (extra.person) req.session.personId = String(extra.person);
+    if ('admin' in extra) { req.session.viaDirectory = true; req.session.directoryAdmin = !!extra.admin; }
 }
 
 async function signupAllowed() {
@@ -68,7 +71,7 @@ router.post('/signin', limiter, async (req, res) => {
     // Not a local house: ask the directory, if there is one.
     if (username && password) {
         const r = await ldap.signIn(username, password);
-        if (r.house) { await signIn(req, r.house); return res.redirect('/'); }
+        if (r.house) { await signIn(req, r.house, { person: r.person, admin: r.admin }); return res.redirect('/'); }
         if (r.denied) return fail(r.denied);
     }
     await bcrypt.compare(password, DUMMY_HASH);

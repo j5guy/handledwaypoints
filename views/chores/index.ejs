@@ -8,6 +8,10 @@
     <% } %>
 </div>
 
+<ul class="list card menu">
+    <li><a class="row" href="/requests"><%- icon('flag') %><span class="grow"><strong>Requests</strong><span class="muted small">Ask for a chore, or see what is waiting</span></span><% if (requestsWaiting) { %><b class="badge"><%= requestsWaiting %></b><% } %><%- icon('next') %></a></li>
+</ul>
+
 <% if (!rows.length) { %>
     <section class="card center">
         <p class="muted">No chores yet.</p>
@@ -27,7 +31,7 @@
                 <% if (!r.who.length) { %>
                     <span class="muted small">Anyone</span>
                 <% } else { %>
-                    <% r.who.forEach((p) => { %><span class="avatar sm pc-<%= p.color %>" title="<%= p.name %>"><%= initials(p.name) %></span><% }) %>
+                    <% r.who.forEach((p) => { %><span class="avatar sm pc-<%= p.color %>" title="<%= p.name %>"><%- face(p) %></span><% }) %>
                 <% } %>
             </span>
             <span class="worth"><%- icon('points') %><%= r.chore.points %></span>

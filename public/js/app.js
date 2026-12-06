@@ -86,6 +86,30 @@
         f.elements.mode.value = now === 'dark' ? 'light' : 'dark';
     }, true);
 
+    // Profile: a chosen picture is cropped to a 128px square, sent as a small data URL, and saved at once.
+    var avatarFile = document.querySelector('[data-avatar-file]');
+    if (avatarFile) {
+        avatarFile.addEventListener('change', function () {
+            var file = avatarFile.files && avatarFile.files[0];
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function () {
+                var img = new Image();
+                img.onload = function () {
+                    var side = Math.min(img.width, img.height);
+                    var c = document.createElement('canvas');
+                    c.width = 128; c.height = 128;
+                    c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 128, 128);
+                    var form = avatarFile.form;
+                    form.elements.avatar.value = c.toDataURL('image/jpeg', 0.85);
+                    form.submit();
+                };
+                img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
     // Admin > Icons: turn the chosen picture into a small data URL (rasters are shrunk to 256px) for the form.
     var logoFile = document.querySelector('[data-logo-file]');
     if (logoFile) {
@@ -115,6 +139,19 @@
             };
             reader.readAsDataURL(file);
         });
+    }
+
+    // Requests: one-off or regular shows the date or the days.
+    var reqForm = document.getElementById('request-form');
+    if (reqForm) {
+        var reqSync = function () {
+            var kind = reqForm.querySelector('input[name="repeat"]:checked');
+            var regular = !!kind && kind.value === 'days';
+            document.getElementById('req-days').hidden = !regular;
+            document.getElementById('req-date').hidden = regular;
+        };
+        reqForm.addEventListener('change', function (e) { if (e.target && e.target.name === 'repeat') reqSync(); });
+        reqSync();
     }
 
     // Admin > Directory: the preset buttons fill in the search boxes.

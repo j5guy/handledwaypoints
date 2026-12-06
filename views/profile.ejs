@@ -13,7 +13,7 @@
         <form method="post" action="/profile/switch">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <input type="hidden" name="person" value="<%= p.id %>">
-            <button class="row linkrow pc-<%= p.color %>"><span class="avatar"><%= initials(p.name) %></span><strong class="grow"><%= p.name %></strong><%- icon('next') %></button>
+            <button class="row linkrow pc-<%= p.color %>"><span class="avatar"><%- face(p) %></span><strong class="grow"><%= p.name %></strong><%- icon('next') %></button>
         </form>
     </li>
     <% }) %>
@@ -33,7 +33,7 @@
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <h2>About you</h2>
     <div class="row">
-        <span class="avatar pc-<%= me.color %>"><%= initials(me.name) %></span>
+        <span class="avatar pc-<%= me.color %>"><%- face(me) %></span>
         <input class="grow" name="name" value="<%= me.name %>" maxlength="40" aria-label="Name" required>
     </div>
     <select name="color" aria-label="Color">
@@ -42,6 +42,53 @@
     <input type="email" name="email" value="<%= me.email %>" maxlength="120" placeholder="Email" aria-label="Email" autocomplete="off" autocapitalize="none">
     <% if (me.grownUp) { %><p class="muted small">You are a grown-up: you are emailed when a reward is claimed.</p><% } %>
     <button class="btn">Save</button>
+</form>
+
+<% if (inbox.length) { %>
+<section class="card stack">
+    <h2>Messages</h2>
+    <ul class="list">
+        <% inbox.forEach((n) => { %>
+        <li><a class="row" href="<%= n.link || '/' %>"><span class="grow"><strong><%= n.text %></strong><span class="muted small"><%= new Date(n.createdAt).toLocaleString() %></span></span><% if (!n.read) { %><b class="badge">new</b><% } %></a></li>
+        <% }) %>
+    </ul>
+    <form class="row" method="post" action="/profile/inbox/read">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn ghost small">Mark all read</button>
+        <button class="btn ghost danger small" name="clear" value="1">Clear</button>
+    </form>
+</section>
+<% } %>
+
+<form class="card stack" method="post" action="/profile/notify">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <h2>Tell me when</h2>
+    <label class="toggle"><input type="checkbox" name="changes" value="1" <%= me.notify && me.notify.changes ? 'checked' : '' %>><span>Chores are added, changed or removed</span></label>
+    <label class="toggle"><input type="checkbox" name="dueSoon" value="1" <%= me.notify && me.notify.dueSoon ? 'checked' : '' %>><span>One of mine is almost due</span></label>
+    <fieldset>
+        <legend>How soon before</legend>
+        <div class="chips">
+            <% [1, 2, 4, 8].forEach((h) => { %><label class="chip plain"><input type="radio" name="lead" value="<%= h %>" <%= ((me.notify && me.notify.lead) || 2) === h ? 'checked' : '' %>><span><%= h %> hour<%= h > 1 ? 's' : '' %></span></label><% }) %>
+        </div>
+    </fieldset>
+    <label class="toggle"><input type="checkbox" name="overdue" value="1" <%= me.notify && me.notify.overdue ? 'checked' : '' %>><span>One of mine is overdue</span></label>
+    <% if (me.grownUp) { %><label class="toggle"><input type="checkbox" name="requests" value="1" <%= !me.notify || me.notify.requests !== false ? 'checked' : '' %>><span>Someone asks for a chore</span></label><% } %>
+    <label class="toggle"><input type="checkbox" name="email" value="1" <%= me.notify && me.notify.email ? 'checked' : '' %>><span>Also email me</span></label>
+    <p class="hint"><%= me.email ? 'Emails go to ' + me.email + '.' : 'Add your email above to get emails.' %></p>
+    <button class="btn">Save</button>
+</form>
+
+<form class="card stack" method="post" action="/profile/avatar" data-avatar-form>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="avatar" value="">
+    <h2>Picture</h2>
+    <div class="row">
+        <span class="avatar pc-<%= me.color %>" data-avatar-preview><%- face(me) %></span>
+        <label class="grow">Choose a picture
+            <input type="file" accept="image/png,image/jpeg,image/webp" data-avatar-file>
+        </label>
+    </div>
+    <% if (me.avatar) { %><button class="btn ghost danger" name="remove" value="1">Use my initials</button><% } %>
 </form>
 
 <form class="card stack" method="post" action="/profile/look">
@@ -70,7 +117,7 @@
 
 <ul class="list card menu">
     <li><a class="row" href="/settings"><%- slot('settings') %><span class="grow"><strong>House settings</strong><span class="muted small">Name, time zone, PIN, password</span></span><%- icon('next') %></a></li>
-    <% if (household.isAdmin) { %><li><a class="row" href="/admin"><%- slot('admin') %><span class="grow"><strong>Admin</strong></span><%- icon('next') %></a></li><% } %>
+    <% if (isAdmin) { %><li><a class="row" href="/admin"><%- slot('admin') %><span class="grow"><strong>Admin</strong></span><%- icon('next') %></a></li><% } %>
     <li>
         <form method="post" action="/signout">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">

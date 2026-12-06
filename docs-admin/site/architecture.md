@@ -25,6 +25,7 @@ can run it against a throwaway database), `server.js` connects and listens.
 | `middleware/admin.js` | Admin is for houses marked `isAdmin`, and asks for the PIN if that house has one. |
 | `middleware/house.js` | Loads the signed-in house; `requireGrownUp` guards changes when a PIN is set. |
 | `models/` | `household`, `person`, `chore`, `completion`, `reward`, `claim`, `settings`, `audit`. |
+| `services/notify.js`, `reminders.js` | Messages to people (inbox plus email) and the due / overdue reminder tick (started by `server.js`; each reminder is keyed so it goes once). |
 | `services/migrations.js` | Idempotent data changes run at every start (0.2.0: stars to points, prizes to rewards; make sure there is an administrator). |
 | `public/scss/` | `main.scss`, and `_people.scss` (person colors; `test/units.test.js` keeps it matching `config/colors.js`). |
 

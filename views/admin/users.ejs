@@ -1,0 +1,46 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+    <h1>Directory users</h1>
+    <a class="btn ghost" href="/admin">Admin</a>
+</div>
+
+<% if (waiting.length) { %>
+<section class="card stack">
+    <h2>Waiting for approval</h2>
+    <ul class="list">
+        <% waiting.forEach((u) => { %>
+        <li class="stack">
+            <span><strong><%= u.displayName || u.username %></strong><span class="muted small"><%= u.username %></span></span>
+            <div class="row">
+                <form method="post" action="/admin/users/<%= u._id %>/approve"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn small">Approve</button></form>
+                <form method="post" action="/admin/users/<%= u._id %>/remove" data-confirm="Decline <%= u.displayName || u.username %>?"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn ghost danger small">Decline</button></form>
+            </div>
+        </li>
+        <% }) %>
+    </ul>
+</section>
+<% } %>
+
+<% if (!users.length && !waiting.length) { %>
+<section class="card center"><p class="muted">Nobody has signed in with the directory yet.</p></section>
+<% } else if (users.length) { %>
+<ul class="list card">
+    <% users.forEach((u) => { %>
+    <li class="stack">
+        <span><strong><%= u.displayName || u.username %></strong><%= u.isAdmin ? ' · admin' : '' %><span class="muted small"><%= u.username %> · <%= u.house ? u.house.name : 'no house' %> · <%= u.lastSignIn ? 'last in ' + new Date(u.lastSignIn).toLocaleDateString() : 'never signed in' %></span></span>
+        <form class="row" method="post" action="/admin/users/<%= u._id %>/move">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <select class="grow" name="house" aria-label="House">
+                <% houses.forEach((h) => { %><option value="<%= h._id %>" <%= u.house && String(u.house._id) === String(h._id) ? 'selected' : '' %>><%= h.name %></option><% }) %>
+            </select>
+            <button class="btn ghost small">Move</button>
+        </form>
+        <form class="row-end" method="post" action="/admin/users/<%= u._id %>/remove" data-confirm="Remove <%= u.displayName || u.username %>? They can sign in again if the directory still lets them.">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="btn ghost danger small">Remove</button>
+        </form>
+    </li>
+    <% }) %>
+</ul>
+<% } %>
+<%- include('../partials/foot') %>

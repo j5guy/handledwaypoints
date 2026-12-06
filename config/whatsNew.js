@@ -8,6 +8,39 @@
 // `notes`: optional fuller write-up, [{ title, text }] — plain text, no HTML.
 module.exports = [
     {
+        version: 'v0.5.0',
+        highlights: [
+            'Pictures: everyone can have an avatar, and keeps the name they choose',
+            'Choose what you are told: chores added, changed or removed, almost due, overdue',
+            'Ask for a chore, or a one-off, and a grown-up says yes or no',
+            'Chores can have a Due by time'
+        ],
+        notes: [
+            {
+                title: 'Requests',
+                text: 'Chores, then Requests. Anyone with a profile can ask. Grown-ups can add the chore with one tap, change it first, or say not now. You are told the answer.'
+            },
+            {
+                title: 'Messages',
+                text: 'Your profile has a Tell me when section and a Messages list. Add your email and switch on Also email me to get them in your inbox as well.'
+            }
+        ]
+    },
+    {
+        version: 'v0.4.0',
+        highlights: [
+            'People who sign in with the directory join a house your administrator picks, instead of each getting their own',
+            'Each one gets their own profile in that house, and the app knows who they are',
+            'Administrators can see everyone who signs in with the directory, and move or remove them'
+        ],
+        notes: [
+            {
+                title: 'Directory users',
+                text: 'Admin, Directory users lists everyone who has signed in with the directory, which house they open, and who is waiting for approval. People are still how kids and anyone without an account are kept: they have no sign-in, so that page stays.'
+            }
+        ]
+    },
+    {
         version: 'v0.3.0',
         highlights: [
             'Everyone has a profile: pick who you are on a device, then set your own color and light or dark',

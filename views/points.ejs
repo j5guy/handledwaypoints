@@ -9,7 +9,7 @@
 <div class="point-cards">
     <% people.forEach((p) => { const t = totals.get(p.id); %>
     <section class="point-card pc-<%= p.color %>">
-        <span class="avatar"><%= initials(p.name) %></span>
+        <span class="avatar"><%- face(p) %></span>
         <strong class="who-name"><%= p.name %></strong>
         <span class="big-count"><%- icon('points') %><%= t.balance %></span>
         <span class="muted small"><%= t.week %> this week</span>
@@ -23,7 +23,7 @@
     <ul class="list">
         <% toGive.forEach((c) => { const p = byId.get(c.person); if (!p) return; %>
         <li class="row">
-            <span class="avatar sm pc-<%= p.color %>"><%= initials(p.name) %></span>
+            <span class="avatar sm pc-<%= p.color %>"><%- face(p) %></span>
             <span class="grow"><strong><%= p.name %></strong> wants <%= c.rewardName %></span>
             <% if (canManage) { %>
             <form method="post" action="/claims/<%= c.id %>/given" data-ajax>
@@ -59,13 +59,13 @@
             <div class="claimers">
                 <% people.forEach((p) => { const can = totals.get(p.id).balance >= rw.cost; %>
                     <% if (!can) { %>
-                        <span class="pick pc-<%= p.color %> off" title="<%= p.name %> needs <%= rw.cost - totals.get(p.id).balance %> more"><span class="avatar"><%= initials(p.name) %></span></span>
+                        <span class="pick pc-<%= p.color %> off" title="<%= p.name %> needs <%= rw.cost - totals.get(p.id).balance %> more"><span class="avatar"><%- face(p) %></span></span>
                     <% } else { %>
                         <form method="post" action="/claim" data-ajax>
                             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                             <input type="hidden" name="reward" value="<%= rw.id %>">
                             <input type="hidden" name="person" value="<%= p.id %>">
-                            <button class="pick pc-<%= p.color %>" title="<%= p.name %> claims this"><span class="avatar"><%= initials(p.name) %></span></button>
+                            <button class="pick pc-<%= p.color %>" title="<%= p.name %> claims this"><span class="avatar"><%- face(p) %></span></button>
                         </form>
                     <% } %>
                 <% }) %>
@@ -99,7 +99,7 @@
     <ul class="list">
         <% claims.filter((c) => c.status === 'given').forEach((c) => { const p = byId.get(c.person); if (!p) return; %>
         <li class="row">
-            <span class="avatar sm pc-<%= p.color %>"><%= initials(p.name) %></span>
+            <span class="avatar sm pc-<%= p.color %>"><%- face(p) %></span>
             <span class="grow"><strong><%= p.name %></strong> got <%= c.rewardName %></span>
             <span class="worth">-<%= c.cost %></span>
             <% if (canManage) { %>

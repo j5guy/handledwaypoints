@@ -66,4 +66,18 @@ function shortDate(key) {
     return `${DAY_SHORT[weekday(key)]}, ${MONTH_SHORT[m - 1]} ${d}`;
 }
 
-module.exports = { DAY_NAMES, DAY_SHORT, isDayKey, dayKey, isTimeZone, weekday, addDays, daysBetween, weekStart, longDate, shortDate };
+// Minutes since midnight at `date` in a time zone (0 to 1439).
+function minutesOfDay(date, timeZone) {
+    let fmt;
+    try { fmt = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); } catch { fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); }
+    const parts = Object.fromEntries(fmt.formatToParts(date).map((p) => [p.type, p.value]));
+    return Number(parts.hour) * 60 + Number(parts.minute);
+}
+
+// "20:00" -> "8:00 pm"
+function clock(hhmm) {
+    const [h, m] = String(hhmm).split(':').map(Number);
+    return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+}
+
+module.exports = { minutesOfDay, clock, DAY_NAMES, DAY_SHORT, isDayKey, dayKey, isTimeZone, weekday, addDays, daysBetween, weekStart, longDate, shortDate };

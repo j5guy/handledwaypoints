@@ -11,7 +11,7 @@ const config = require('./config/config');
 const pkg = require('./package.json');
 const zones = require('./config/zones');
 const { icon } = require('./utils/icons');
-const { initials } = require('./utils/format');
+const { initials, face } = require('./utils/format');
 const siteSettings = require('./services/settings');
 const iconSlots = require('./config/iconSlots');
 
@@ -83,6 +83,7 @@ function createApp() {
         res.locals.icon = icon;
         res.locals.zoneGroups = zones.groups();
         res.locals.initials = initials;
+        res.locals.face = face;
         res.locals.flash = req.session && req.session.flash ? req.session.flash : null;
         if (req.session && req.session.flash) delete req.session.flash;
         req.flash = (type, message) => { req.session.flash = { type, message }; };
@@ -98,6 +99,7 @@ function createApp() {
     app.use(require('./routes/points'));
     app.use(require('./routes/settings'));
     app.use(require('./routes/profile'));
+    app.use(require('./routes/requests'));
     app.use(require('./routes/admin'));
     app.use(require('./routes/misc'));
 
