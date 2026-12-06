@@ -3,21 +3,21 @@ const Person = require('../models/person');
 const Chore = require('../models/chore');
 const Completion = require('../models/completion');
 const Claim = require('../models/claim');
-const Prize = require('../models/prize');
+const Reward = require('../models/reward');
 const dates = require('./dates');
 const schedule = require('./schedule');
 
-const plainPerson = (p) => ({ id: String(p._id), name: p.name, color: p.color });
+const plainPerson = (p) => ({ id: String(p._id), name: p.name, color: p.color, grownUp: !!p.grownUp, email: p.email || '' });
 const plainChore = (c) => ({
-    id: String(c._id), name: c.name, stars: c.stars, people: (c.people || []).map(String), mode: c.mode,
+    id: String(c._id), name: c.name, points: c.points, people: (c.people || []).map(String), mode: c.mode,
     repeat: c.repeat, days: c.days || [], date: c.date || '', startDate: c.startDate
 });
 const plainCompletion = (c) => ({
     id: String(c._id), chore: String(c.chore), choreName: c.choreName, person: String(c.person), slot: c.slot,
-    date: c.date, stars: c.stars, at: c.createdAt
+    date: c.date, points: c.points, at: c.createdAt
 });
-const plainClaim = (c) => ({ id: String(c._id), person: String(c.person), prizeName: c.prizeName, cost: c.cost, at: c.createdAt });
-const plainPrize = (p) => ({ id: String(p._id), name: p.name, cost: p.cost });
+const plainClaim = (c) => ({ id: String(c._id), person: String(c.person), rewardName: c.rewardName, cost: c.cost, status: c.status || 'given', at: c.createdAt, givenAt: c.givenAt });
+const plainReward = (p) => ({ id: String(p._id), name: p.name, cost: p.cost });
 
 async function people(house) {
     const rows = await Person.find({ household: house._id }).sort({ position: 1, _id: 1 }).lean();
@@ -46,12 +46,12 @@ async function board(house, key) {
     return { key, people: ppl, chores: chs, ...schedule.buildDay({ chores: chs, people: ppl, completions, key }) };
 }
 
-// Stars per person: earned, spent, what is left, and what was earned since Monday. Returns Map(personId -> totals).
+// Points per person: earned, spent, what is left, and what was earned since Monday. Returns Map(personId -> totals).
 async function balances(house, key, peopleList) {
     const [earned, spent] = await Promise.all([
         Completion.aggregate([
             { $match: { household: house._id } },
-            { $group: { _id: '$person', earned: { $sum: '$stars' }, week: { $sum: { $cond: [{ $gte: ['$date', dates.weekStart(key)] }, '$stars', 0] } } } }
+            { $group: { _id: '$person', earned: { $sum: '$points' }, week: { $sum: { $cond: [{ $gte: ['$date', dates.weekStart(key)] }, '$points', 0] } } } }
         ]),
         Claim.aggregate([
             { $match: { household: house._id } },
@@ -71,15 +71,21 @@ async function balances(house, key, peopleList) {
     return out;
 }
 
-// Everything the Stars page needs.
-async function stars(house, key) {
+// Everything the Points page needs.
+async function points(house, key) {
     const ppl = await people(house);
-    const [totals, claims, prizes] = await Promise.all([
+    const [totals, claims, rewards, waiting] = await Promise.all([
         balances(house, key, ppl),
         Claim.find({ household: house._id }).sort({ createdAt: -1 }).limit(15).lean(),
-        Prize.find({ household: house._id }).sort({ cost: 1, name: 1 }).lean()
+        Reward.find({ household: house._id }).sort({ cost: 1, name: 1 }).lean(),
+        Claim.find({ household: house._id, status: 'new' }).sort({ createdAt: 1 }).lean()
     ]);
-    return { people: ppl, totals, claims: claims.map(plainClaim), prizes: prizes.map(plainPrize) };
+    return { people: ppl, totals, claims: claims.map(plainClaim), rewards: rewards.map(plainReward), toGive: waiting.map(plainClaim) };
 }
 
-module.exports = { plainPerson, plainChore, plainCompletion, plainClaim, plainPrize, people, chores, today, board, balances, stars };
+// How many claims a grown-up still has to hand over (the badge on the Points tab).
+async function waitingCount(house) {
+    return Claim.countDocuments({ household: house._id, status: 'new' });
+}
+
+module.exports = { plainPerson, plainChore, plainCompletion, plainClaim, plainReward, people, chores, today, board, balances, points, waitingCount };

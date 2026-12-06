@@ -17,12 +17,14 @@ secret (`/app/.secrets/session-secret` in Docker). Losing it signs everyone out,
 |---|---|
 | `households` | The house: name, sign-in name, bcrypt password hash, time zone, optional PIN hash and lockout counters. |
 | `people` | Names and colors. |
-| `chores` | What, who, when, stars. |
-| `completions` | One row per chore, person and day done, with the chore name and stars copied in. |
-| `prizes`, `claims` | The prize list, and stars spent (name and cost copied in). |
+| `chores` | What, who, when, points. |
+| `completions` | One row per chore, person and day done, with the chore name and points copied in. |
+| `rewards`, `claims` | The reward list, and points spent (name and cost copied in; `status` is `new` until given). |
+| `settings` | One document: site name, look, sign-up, and the email and directory settings (their passwords are encrypted). |
+| `audits` | The Admin log. |
 | `sessions` | Sign-ins (managed by `connect-mongo`). |
 
-A star balance is not stored: it is the sum of `completions.stars` minus the sum of `claims.cost`. Restoring a backup
+A point balance is not stored: it is the sum of `completions.points` minus the sum of `claims.cost`. Restoring a backup
 therefore never leaves a balance out of step.
 
 ## Backing up

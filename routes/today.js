@@ -40,7 +40,7 @@ router.post('/done', requireHousehold, async (req, res) => {
         try {
             await Completion.create({
                 household: req.household._id, chore: choreId, choreName: item.chore.name, person: personId,
-                slot, date: key, stars: item.chore.stars
+                slot, date: key, points: item.chore.points
             });
         } catch (err) {
             if (!(err && err.code === 11000)) throw err; // somebody else just did it; that is fine

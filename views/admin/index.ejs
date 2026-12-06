@@ -1,0 +1,13 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+    <h1>Admin</h1>
+</div>
+<ul class="list card menu">
+    <li><a class="row" href="/admin/look"><%- icon('look') %><span class="grow"><strong>Name and look</strong><span class="muted small"><%= siteName %></span></span><%- icon('next') %></a></li>
+    <li><a class="row" href="/admin/signup"><%- icon('people') %><span class="grow"><strong>Sign-up</strong><span class="muted small"><%= signups ? 'New houses can be made' : 'Closed' %></span></span><%- icon('next') %></a></li>
+    <li><a class="row" href="/admin/email"><%- icon('mail') %><span class="grow"><strong>Email</strong><span class="muted small"><%= emailOn ? 'On' : 'Off' %></span></span><%- icon('next') %></a></li>
+    <li><a class="row" href="/admin/directory"><%- icon('key') %><span class="grow"><strong>Directory sign-in</strong><span class="muted small"><%= ldapOn ? 'On' : 'Off' %></span></span><%- icon('next') %></a></li>
+    <li><a class="row" href="/admin/houses"><%- icon('home') %><span class="grow"><strong>Houses</strong><span class="muted small"><%= houses %></span></span><%- icon('next') %></a></li>
+    <li><a class="row" href="/admin/log"><%- icon('chores') %><span class="grow"><strong>Log</strong><span class="muted small">Recent changes</span></span><%- icon('next') %></a></li>
+</ul>
+<%- include('../partials/foot') %>

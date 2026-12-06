@@ -30,7 +30,7 @@
         <header>
             <span class="avatar"><%= initials(row.person.name) %></span>
             <h2><%= row.person.name %></h2>
-            <span class="count" title="Stars to spend"><%- icon('stars') %><%= t.balance %></span>
+            <span class="count" title="Points to spend"><%- icon('points') %><%= t.balance %></span>
         </header>
         <% if (row.total) { %>
             <ol class="route" aria-label="<%= row.doneCount %> of <%= row.total %> done">
@@ -49,7 +49,7 @@
                         <button class="chore <%= item.done ? 'done' : '' %>" aria-pressed="<%= item.done %>">
                             <span class="check"><%- icon('check') %></span>
                             <span class="name"><%= item.chore.name %></span>
-                            <% if (item.chore.stars) { %><span class="worth"><%- icon('stars') %><%= item.chore.stars %></span><% } %>
+                            <% if (item.chore.points) { %><span class="worth"><%- icon('points') %><%= item.chore.points %></span><% } %>
                         </button>
                     </form>
                 </li>
@@ -87,7 +87,7 @@
                 <% } else { %>
                 <div class="chore open">
                     <span class="name"><%= item.chore.name %></span>
-                    <% if (item.chore.stars) { %><span class="worth"><%- icon('stars') %><%= item.chore.stars %></span><% } %>
+                    <% if (item.chore.points) { %><span class="worth"><%- icon('points') %><%= item.chore.points %></span><% } %>
                 </div>
                 <div class="who" aria-label="Who did it?">
                     <% board.people.forEach((p) => { %>

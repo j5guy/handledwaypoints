@@ -6,8 +6,6 @@ const protocol = (process.env.WEB_PROTOCOL || (onRender ? 'https' : 'http')) ===
 module.exports = {
     // The name lives here and in package.json's description; views read it from res.locals.
     appName: 'Handled Waypoints',
-    shortName: 'Handled',
-    tagline: 'Chores for the whole house',
     webPort: process.env.PORT || 5640,
     nodeEnv: process.env.NODE_ENV,
     protocol,

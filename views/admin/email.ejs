@@ -1,0 +1,38 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+    <h1>Email</h1>
+    <a class="btn ghost" href="/admin">Admin</a>
+</div>
+<% errors.forEach((e) => { %><p class="flash bad" role="alert"><%= e %></p><% }) %>
+<% if (result) { %><p class="flash <%= result.ok ? 'good' : 'bad' %>" role="status"><%= result.message %></p><% } %>
+<form class="card stack" method="post" action="/admin/email" autocomplete="off">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <p class="muted">Used for password reset links and to tell grown-ups about claimed rewards.</p>
+    <label>Server
+        <input name="host" value="<%= cfg.host %>" placeholder="smtp.example.com" autocapitalize="none">
+    </label>
+    <label>Port
+        <input name="port" type="number" min="1" max="65535" value="<%= cfg.port %>" inputmode="numeric">
+    </label>
+    <label class="toggle"><input type="checkbox" name="secure" value="1" <%= cfg.secure ? 'checked' : '' %>><span>Encrypted from the start (usually port 465)</span></label>
+    <label>User
+        <input name="user" value="<%= cfg.user %>" autocapitalize="none" autocomplete="off">
+    </label>
+    <label>Password
+        <input name="pass" type="password" autocomplete="new-password" placeholder="<%= cfg.hasPass ? 'Saved. Type to change' : '' %>">
+    </label>
+    <% if (cfg.hasPass) { %><label class="toggle"><input type="checkbox" name="clearPass" value="1"><span>Remove the saved password</span></label><% } %>
+    <label>From
+        <input name="from" value="<%= cfg.from %>" placeholder="Handled <handled@example.com>" autocapitalize="none">
+    </label>
+    <button class="btn">Save</button>
+</form>
+<form class="card stack" method="post" action="/admin/email/test">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <h2>Send a test</h2>
+    <label>To
+        <input name="to" type="email" autocapitalize="none" required>
+    </label>
+    <button class="btn ghost">Send test email</button>
+</form>
+<%- include('../partials/foot') %>

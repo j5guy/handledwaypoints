@@ -3,9 +3,9 @@
 //
 // Shapes (ids are strings):
 //   person     { id, name, color }
-//   chore      { id, name, stars, people: [personId], mode: 'each' | 'turns', repeat: 'days' | 'once',
+//   chore      { id, name, points, people: [personId], mode: 'each' | 'turns', repeat: 'days' | 'once',
 //                days: [0-6], date, startDate }
-//   completion { id, chore, person, slot, date, stars }          slot = person id, or 'any' for "first to do it"
+//   completion { id, chore, person, slot, date, points }          slot = person id, or 'any' for "first to do it"
 //
 // Rules:
 //   - A chore with nobody picked is "anyone": the first person to do it gets it done for the day.

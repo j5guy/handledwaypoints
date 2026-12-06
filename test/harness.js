@@ -9,6 +9,7 @@ async function start(env = {}) {
     const mongoose = require('mongoose');
     await mongoose.connect(process.env.MONGO_URI);
     await Promise.all(Object.values(mongoose.models).map((m) => m.init()));
+    await require('../services/migrations').run(() => {});
     const app = require('../app')();
     const server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
     const base = `http://127.0.0.1:${server.address().port}`;

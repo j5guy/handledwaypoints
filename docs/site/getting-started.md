@@ -21,7 +21,7 @@ Kids do not need a password.
 
 ## 3. Add chores
 
-Step 2 is **Chores**. Press **Add a chore** and fill in four things: **What**, **Who**, **When** and **Stars**. See
+Step 2 is **Chores**. Press **Add a chore** and fill in four things: **What**, **Who**, **When** and **Points**. See
 [Chores](chores) for the choices.
 
 ## 4. Use Today

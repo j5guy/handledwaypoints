@@ -20,6 +20,7 @@ process.env.NODE_ENV = process.env.NODE_ENV || 'development';
     const mongoose = require('mongoose');
     await mongoose.connect(process.env.MONGO_URI);
     await Promise.all(Object.values(mongoose.models).map((m) => m.init()));
+    await require('../services/migrations').run();
     await require('../services/demoSeed').seed();
     const config = require('../config/config');
     const app = require('../app')();

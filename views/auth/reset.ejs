@@ -1,0 +1,13 @@
+<%- include('../partials/head', { bare: true }) %>
+<section class="welcome">
+    <h1>New password</h1>
+</section>
+<form class="card narrow stack" method="post" action="/reset/<%= token %>">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <% if (error) { %><p class="flash bad" role="alert"><%= error %></p><% } %>
+    <label>New password
+        <input name="password" type="password" autocomplete="new-password" minlength="8" required autofocus>
+    </label>
+    <button class="btn big">Save</button>
+</form>
+<%- include('../partials/foot', { bare: true }) %>

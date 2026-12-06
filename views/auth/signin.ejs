@@ -1,7 +1,7 @@
 <%- include('../partials/head', { bare: true }) %>
 <section class="welcome">
     <img class="welcome-mark" src="/icon.svg" alt="" width="72" height="72">
-    <h1><%= appName %></h1>
+    <h1><%= siteName %></h1>
     <p class="muted"><%= tagline %></p>
 </section>
 <form class="card narrow stack" method="post" action="/signin">
@@ -15,6 +15,7 @@
         <input name="password" type="password" autocomplete="current-password" required>
     </label>
     <button class="btn big">Sign in</button>
+    <% if (canReset) { %><p class="muted center"><a href="/forgot">Forgot your password?</a></p><% } %>
     <% if (signups) { %><p class="muted center">New here? <a href="/signup">Make your house</a></p><% } %>
 </form>
 <%- include('../partials/foot', { bare: true }) %>

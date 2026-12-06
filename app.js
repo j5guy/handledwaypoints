@@ -12,6 +12,7 @@ const pkg = require('./package.json');
 const zones = require('./config/zones');
 const { icon } = require('./utils/icons');
 const { initials } = require('./utils/format');
+const siteSettings = require('./services/settings');
 
 function createApp() {
     const app = express();
@@ -52,11 +53,22 @@ function createApp() {
     const { doubleCsrfProtection, exposeCsrfToken } = require('./middleware/csrf');
     app.use(require('./middleware/house').loadHousehold);
 
+    // The site's name, tagline and look (set by an administrator, tuned per house): every page and the manifest read
+    // these, so nothing in a view says "Handled" by itself.
+    app.use(async (req, res, next) => {
+        const site = await siteSettings.get();
+        const look = siteSettings.look(site, req.household);
+        res.locals.siteName = site.siteName;
+        res.locals.tagline = site.tagline;
+        res.locals.theme = look.mode === 'system' ? '' : look.mode;
+        res.locals.accentCss = siteSettings.accentCss(look.accent);
+        res.locals.accentColor = siteSettings.accentColors(look.accent);
+        res.locals.site = site;
+        next();
+    });
+
     // Baseline view locals.
     app.use((req, res, next) => {
-        res.locals.appName = config.appName;
-        res.locals.shortName = config.shortName;
-        res.locals.tagline = config.tagline;
         res.locals.version = pkg.version;
         res.locals.path = req.path;
         res.locals.title = '';
@@ -77,8 +89,9 @@ function createApp() {
     app.use(require('./routes/today'));
     app.use(require('./routes/chores'));
     app.use(require('./routes/people'));
-    app.use(require('./routes/stars'));
+    app.use(require('./routes/points'));
     app.use(require('./routes/settings'));
+    app.use(require('./routes/admin'));
     app.use(require('./routes/misc'));
 
     app.use((req, res) => res.status(404).render('error', { title: 'Not found', message: 'There is nothing at this address.' }));

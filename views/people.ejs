@@ -9,16 +9,22 @@
     <% people.forEach((p) => { %>
     <li>
         <% if (canManage) { %>
-        <form class="row edit" method="post" action="/people/<%= p.id %>">
+        <form class="stack person-edit" method="post" action="/people/<%= p.id %>">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-            <span class="avatar pc-<%= p.color %>"><%= initials(p.name) %></span>
-            <input name="name" value="<%= p.name %>" maxlength="40" aria-label="Name" required>
-            <select name="color" aria-label="Color">
-                <% colors.forEach((c) => { %><option value="<%= c %>" <%= c === p.color ? 'selected' : '' %>><%= c.charAt(0).toUpperCase() + c.slice(1) %></option><% }) %>
-            </select>
+            <div class="row">
+                <span class="avatar pc-<%= p.color %>"><%= initials(p.name) %></span>
+                <input class="grow" name="name" value="<%= p.name %>" maxlength="40" aria-label="Name" required>
+            </div>
+            <div class="row">
+                <select class="grow" name="color" aria-label="Color">
+                    <% colors.forEach((c) => { %><option value="<%= c %>" <%= c === p.color ? 'selected' : '' %>><%= c.charAt(0).toUpperCase() + c.slice(1) %></option><% }) %>
+                </select>
+                <label class="chip plain"><input type="checkbox" name="grownUp" value="1" <%= p.grownUp ? 'checked' : '' %>><span>Grown-up</span></label>
+            </div>
+            <input type="email" name="email" value="<%= p.email %>" maxlength="120" placeholder="Email, to hear about rewards" aria-label="Email" autocomplete="off">
             <button class="btn">Save</button>
         </form>
-        <form class="row-end" method="post" action="/people/<%= p.id %>/delete" data-confirm="Remove <%= p.name %>? Their stars and chores go too.">
+        <form class="row-end" method="post" action="/people/<%= p.id %>/delete" data-confirm="Remove <%= p.name %>? Their points and chores go too.">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <button class="btn ghost danger small">Remove</button>
         </form>
@@ -26,6 +32,7 @@
         <div class="row">
             <span class="avatar pc-<%= p.color %>"><%= initials(p.name) %></span>
             <strong class="grow"><%= p.name %></strong>
+            <% if (p.grownUp) { %><span class="muted small">Grown-up</span><% } %>
         </div>
         <% } %>
     </li>
@@ -39,6 +46,10 @@
     <h2>Add someone</h2>
     <label>Name
         <input name="name" maxlength="40" placeholder="Mia" required <%= people.length ? '' : 'autofocus' %>>
+    </label>
+    <label class="chip plain"><input type="checkbox" name="grownUp" value="1"><span>Grown-up</span></label>
+    <label>Email <span class="muted small">(grown-ups hear about rewards)</span>
+        <input type="email" name="email" maxlength="120" autocomplete="off">
     </label>
     <fieldset>
         <legend>Color</legend>

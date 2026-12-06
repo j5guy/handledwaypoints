@@ -1,6 +1,19 @@
 Handled Waypoints — Release Notes
 =================================
 
+0.2.0
+-----
+Points and rewards, grown-up notification, phone-first layout, and an Admin panel.
+- **Stars became points, prizes became rewards.** Chores are worth 1, 2, 3, 5 or 10 points (server accepts 0 to 100). `models/reward.js`, `models/claim.js` (now `rewardName`, `status` `new` | `given`, `givenAt`), `routes/points.js` (`/points`, `/rewards`, `/claim`, `/claims/:id/given`, `/claims/:id/undo`; `/stars` redirects). Claiming needs no PIN: points are taken at once and grown-ups are told; marking given, undoing and managing rewards need the PIN.
+- **Grown-ups.** `Person.grownUp` and `Person.email` (People page). A claim emails each grown-up with an address (best effort, via `services/mailer.js`) and puts a badge on the Points tab and a "To give" list on the Points page.
+- **Migration** (`services/migrations.js`, run at start, in `npm run dev` and in the test harness): `stars` to `points` on chores and completions, `prizes` copied to `rewards`, `prizeName` to `rewardName`, old claims marked given, and an administrator ensured. Idempotent.
+- **Admin** (`routes/admin.js`, `middleware/admin.js`, `views/admin/`): name and look, sign-up, email (SMTP, encrypted password, test send), directory sign-in (LDAP/AD/FreeIPA via ldapts: presets, test, try-a-sign-in, auto-create, required and admin groups), houses (admin toggle, set password, remove), log. Settings live in one `settings` document; secrets are AES-256-GCM encrypted with a key derived from the session secret (`utils/secretCrypto.js`). The first house made is the administrator.
+- **Brandable.** Name, tagline, accent (nine colors) and light/dark come from settings and are used in every page, the footer, emails and a dynamic `/site.webmanifest`; nothing in a view hard-codes "Handled". Each house may override color and light/dark (`Household.accent`, `Household.mode`). CSS: dark variables work from `prefers-color-scheme` and from `data-theme`; the accent is a nonce'd `<style>`.
+- **Forgot password** (`/forgot`, `/reset/:token`): only when email is set up and a site address is known (`PUBLIC_URL` or Admin > Sign-up), never built from the Host header; same answer whether or not a house matches; token stored hashed, one hour, single use.
+- **Phone first**: People edit cards stack on narrow screens; every page checked at 375px with no sideways scroll.
+- Tests: 62 (new `test/admin.test.js`; points, claims, notification and migration in `test/app.test.js`).
+Upgrade: start the new version; the migration does the rest. Houses made before this get their oldest house as administrator.
+
 0.1.0
 -----
 First release: a chore tracker for a house, built to be explained in a couple of words per page.

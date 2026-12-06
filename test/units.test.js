@@ -35,7 +35,7 @@ test('every icon used by a view exists', () => {
 
 test('safeNext only lets through paths on this site', () => {
     assert.equal(safeNext('/chores'), '/chores');
-    assert.equal(safeNext('/stars?x=1'), '/stars?x=1');
+    assert.equal(safeNext('/points?x=1'), '/points?x=1');
     for (const bad of ['//evil.test', 'https://evil.test', 'chores', '/\\evil.test', '/a\nb', '', undefined, null]) {
         assert.equal(safeNext(bad), '/', String(bad));
     }

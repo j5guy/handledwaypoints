@@ -1,0 +1,36 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+    <h1>Name and look</h1>
+    <a class="btn ghost" href="/admin">Admin</a>
+</div>
+<style nonce="<%= cspNonce %>"><% Object.keys(accents).forEach((k) => { %>.ac-<%= k %>{--pc:<%= accents[k].light %>}<% }) %></style>
+<form class="card stack" method="post" action="/admin/look">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label>Name
+        <input name="siteName" value="<%= site.siteName %>" maxlength="40" required>
+        <span class="hint">Shown in the header, page titles, emails and when added to a home screen.</span>
+    </label>
+    <label>Tagline
+        <input name="tagline" value="<%= site.tagline %>" maxlength="80">
+        <span class="hint">Under the name on the sign-in page.</span>
+    </label>
+    <fieldset>
+        <legend>Color</legend>
+        <div class="chips swatches">
+            <% Object.keys(accents).forEach((k) => { %>
+            <label class="chip swatch ac-<%= k %>"><input type="radio" name="accent" value="<%= k %>" <%= site.accent === k ? 'checked' : '' %>><span class="dotc" title="<%= accents[k].label %>"></span></label>
+            <% }) %>
+        </div>
+    </fieldset>
+    <fieldset>
+        <legend>Light or dark</legend>
+        <div class="chips">
+            <% [['system', 'Match the device'], ['light', 'Light'], ['dark', 'Dark']].forEach((m) => { %>
+            <label class="chip plain"><input type="radio" name="mode" value="<%= m[0] %>" <%= site.mode === m[0] ? 'checked' : '' %>><span><%= m[1] %></span></label>
+            <% }) %>
+        </div>
+        <span class="hint">Each house can choose its own under Settings.</span>
+    </fieldset>
+    <button class="btn">Save</button>
+</form>
+<%- include('../partials/foot') %>

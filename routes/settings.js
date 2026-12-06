@@ -3,6 +3,8 @@ const bcrypt = require('bcrypt');
 const Household = require('../models/household');
 const config = require('../config/config');
 const dates = require('../services/dates');
+const accents = require('../config/accents');
+const mailer = require('../services/mailer');
 const safeNext = require('../utils/safeNext');
 const { requireHousehold, requireGrownUp } = require('../middleware/house');
 
@@ -53,8 +55,25 @@ router.post('/lock', requireHousehold, (req, res) => {
 
 // ---- Settings ----
 
-router.get('/settings', requireGrownUp, (req, res) => {
-    res.render('settings', { title: 'Settings', tab: 'settings' });
+router.get('/settings', requireGrownUp, async (req, res) => {
+    res.render('settings', { title: 'Settings', tab: 'settings', accents, canReset: await mailer.isConfigured() });
+});
+
+// This house's own look; empty means "like the rest of the site".
+router.post('/settings/look', requireGrownUp, async (req, res) => {
+    const mode = ['light', 'dark'].includes(req.body.mode) ? req.body.mode : '';
+    const accent = accents[req.body.accent] ? req.body.accent : '';
+    await Household.updateOne({ _id: req.household._id }, { mode, accent });
+    req.flash('ok', 'Saved.');
+    res.redirect('/settings');
+});
+
+router.post('/settings/email', requireGrownUp, async (req, res) => {
+    const email = String(req.body.email || '').trim().toLowerCase().slice(0, 120);
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { req.flash('error', 'That does not look like an email address.'); return res.redirect('/settings'); }
+    await Household.updateOne({ _id: req.household._id }, { email });
+    req.flash('ok', 'Saved.');
+    res.redirect('/settings');
 });
 
 router.post('/settings/house', requireGrownUp, async (req, res) => {

@@ -45,6 +45,7 @@ npm start
 | `WEB_PROTOCOL` | `http` | `https` when a proxy terminates TLS. |
 | `TRUST_PROXY` | off | Number of proxies in front (usually `1`). Leave blank if people reach the app directly. |
 | `TZ` | `America/New_York` | Time zone given to a new house. Each house changes its own in Settings. |
+| `PUBLIC_URL` | none | The address people use, e.g. `https://chores.example.com`. Needed for emailed links (password reset). Can also be set in Admin > Sign-up. |
 | `SIGNUPS` | open | `closed` stops new houses being made once the first exists. |
 
 ## Health check

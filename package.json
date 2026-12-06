@@ -1,10 +1,10 @@
 {
   "name": "handledwaypoints",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "engines": {
     "node": ">=24"
   },
-  "description": "Handled Waypoints — chores for the whole house: see what's on today, tap when it's done, earn stars",
+  "description": "Handled Waypoints — chores for the whole house: see what's on today, tap when it's done, earn points",
   "main": "server.js",
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -17,8 +17,10 @@
     "express-rate-limit": "^7.1.0",
     "express-session": "^1.19.0",
     "helmet": "^8.0.0",
+    "ldapts": "^9.3.6",
     "mongoose": "^9.2.1",
     "morgan": "^1.10.1",
+    "nodemailer": "^10.6.3",
     "sass": "^1.97.3"
   },
   "devDependencies": {

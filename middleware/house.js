@@ -1,4 +1,5 @@
 const Household = require('../models/household');
+const Claim = require('../models/claim');
 const { grownUpMinutes } = require('../config/config');
 const safeNext = require('../utils/safeNext');
 
@@ -9,6 +10,7 @@ async function loadHousehold(req, res, next) {
     res.locals.household = null;
     res.locals.hasPin = false;
     res.locals.canManage = false;
+    res.locals.waiting = 0;
     const id = req.session && req.session.householdId;
     if (id) {
         const house = await Household.findById(id).lean();
@@ -17,6 +19,7 @@ async function loadHousehold(req, res, next) {
             res.locals.household = house;
             res.locals.hasPin = !!house.pinHash;
             res.locals.canManage = canManage(req);
+            res.locals.waiting = await Claim.countDocuments({ household: house._id, status: 'new' });
         } else {
             delete req.session.householdId;
         }

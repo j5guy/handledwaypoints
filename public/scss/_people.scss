@@ -21,7 +21,7 @@ $people: (
     }
 }
 
-@media (prefers-color-scheme: dark) {
+@mixin dark-people {
     @each $name, $pair in $people {
         .pc-#{$name} {
             --pc: #{list.nth($pair, 2)};
@@ -29,3 +29,8 @@ $people: (
         }
     }
 }
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) { @include dark-people; }
+}
+:root[data-theme='dark'] { @include dark-people; }

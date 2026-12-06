@@ -1,4 +1,4 @@
-// The whole app against a real (in-memory) MongoDB: signing up, people, chores, checking off, stars, prizes, the
+// The whole app against a real (in-memory) MongoDB: signing up, people, chores, checking off, points, rewards, the
 // grown-up PIN, and keeping houses apart.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -14,7 +14,7 @@ test.beforeEach(async () => {
 
 const models = () => ({
     Household: require('../models/household'), Person: require('../models/person'), Chore: require('../models/chore'),
-    Completion: require('../models/completion'), Prize: require('../models/prize'), Claim: require('../models/claim')
+    Completion: require('../models/completion'), Reward: require('../models/reward'), Claim: require('../models/claim')
 });
 
 async function newHouse(username, extra = {}) {
@@ -35,7 +35,7 @@ async function addPerson(b, name, color) {
 
 test('signed-out visitors are sent to sign in', async () => {
     const b = new Browser(ctx.base);
-    for (const p of ['/', '/chores', '/stars', '/people', '/settings']) {
+    for (const p of ['/', '/chores', '/points', '/people', '/settings']) {
         const r = await b.get(p);
         assert.equal(r.status, 302, p);
         assert.equal(r.location, '/signin', p);
@@ -100,7 +100,7 @@ test('add people, then chores, and Today shows them', async () => {
     await addPerson(b, 'Sam', 'blue');
     assert.equal(mia.color, 'pink');
 
-    const added = await b.post('/chores', { name: 'Feed the cat', people: String(mia._id), repeat: 'days', days: ['0', '1', '2', '3', '4', '5', '6'], stars: '2' });
+    const added = await b.post('/chores', { name: 'Feed the cat', people: String(mia._id), repeat: 'days', days: ['0', '1', '2', '3', '4', '5', '6'], points: '2' });
     assert.equal(added.status, 302);
     assert.equal(added.location, '/chores');
 
@@ -143,14 +143,14 @@ test('edit and delete a chore', async () => {
     const chore = await models().Chore.findOne({ name: 'Old name' });
     assert.equal((await b.get(`/chores/${chore._id}`)).status, 200);
 
-    const saved = await b.post(`/chores/${chore._id}`, { name: 'New name', people: String(mia._id), repeat: 'once', date: '2030-01-01', stars: '4' });
+    const saved = await b.post(`/chores/${chore._id}`, { name: 'New name', people: String(mia._id), repeat: 'once', date: '2030-01-01', points: '4' });
     assert.equal(saved.status, 302);
     const after = await models().Chore.findById(chore._id).lean();
     assert.equal(after.name, 'New name');
     assert.equal(after.repeat, 'once');
     assert.equal(after.date, '2030-01-01');
     assert.deepEqual(after.days, []);
-    assert.equal(after.stars, 4);
+    assert.equal(after.points, 4);
 
     assert.equal((await b.post(`/chores/${chore._id}/delete`)).status, 302);
     assert.equal(await models().Chore.countDocuments({ _id: chore._id }), 0);
@@ -162,19 +162,19 @@ test('one house cannot see or change another house\'s things', async () => {
     const person = await addPerson(a, 'Alone', 'teal');
     await a.post('/chores', { name: 'Secret chore', people: String(person._id), repeat: 'days', days: ['0', '1', '2', '3', '4', '5', '6'] });
     const chore = await models().Chore.findOne({ name: 'Secret chore' }).lean();
-    await a.post('/prizes', { name: 'Secret prize', cost: '3' });
-    const prize = await models().Prize.findOne({ name: 'Secret prize' }).lean();
+    await a.post('/rewards', { name: 'Secret reward', cost: '3' });
+    const reward = await models().Reward.findOne({ name: 'Secret reward' }).lean();
 
     assert.equal((await b.get(`/chores/${chore._id}`)).status, 404);
     assert.equal((await b.post(`/chores/${chore._id}`, { name: 'Hijack', repeat: 'days', days: ['1'] })).status, 404);
     assert.equal((await b.post(`/chores/${chore._id}/delete`)).status, 404);
     assert.equal((await b.post(`/people/${person._id}`, { name: 'Hijack' })).status, 404);
     assert.equal((await b.post(`/people/${person._id}/delete`)).status, 404);
-    assert.equal((await b.post(`/prizes/${prize._id}/delete`)).status, 404);
+    assert.equal((await b.post(`/rewards/${reward._id}/delete`)).status, 404);
     assert.equal((await b.post('/done', { chore: String(chore._id), person: String(person._id) })).status, 404);
-    assert.equal((await b.post('/claim', { prize: String(prize._id), person: String(person._id) })).status, 404);
+    assert.equal((await b.post('/claim', { reward: String(reward._id), person: String(person._id) })).status, 404);
     assert.doesNotMatch((await b.get('/chores')).text, /Secret chore/);
-    assert.doesNotMatch((await b.get('/stars')).text, /Secret prize/);
+    assert.doesNotMatch((await b.get('/points')).text, /Secret reward/);
     assert.equal((await models().Chore.findById(chore._id).lean()).name, 'Secret chore');
 });
 
@@ -187,10 +187,10 @@ test('nonsense ids are a 404, not a crash', async () => {
 
 // ---------- checking chores off ----------
 
-test('check a chore off, see stars, undo it, and a double tap counts once', async () => {
+test('check a chore off, see points, undo it, and a double tap counts once', async () => {
     const b = await newHouse('ticker');
     const mia = await addPerson(b, 'Mia', 'pink');
-    await b.post('/chores', { name: 'Bed', people: String(mia._id), repeat: 'days', days: ['0', '1', '2', '3', '4', '5', '6'], stars: '3' });
+    await b.post('/chores', { name: 'Bed', people: String(mia._id), repeat: 'days', days: ['0', '1', '2', '3', '4', '5', '6'], points: '3' });
     const chore = await models().Chore.findOne({ name: 'Bed' }).lean();
     const { Completion } = models();
 
@@ -199,12 +199,12 @@ test('check a chore off, see stars, undo it, and a double tap counts once', asyn
     assert.equal((await b.post('/done', fields)).status, 303); // double tap
     assert.equal(await Completion.countDocuments({ chore: chore._id }), 1);
     const row = await Completion.findOne({ chore: chore._id }).lean();
-    assert.equal(row.stars, 3);
+    assert.equal(row.points, 3);
     assert.equal(row.choreName, 'Bed');
 
     const today = (await b.get('/')).text;
     assert.match(today, /All done!/);
-    assert.match(today, /title="Stars to spend"[^]*?3/);
+    assert.match(today, /title="Points to spend"[^]*?3/);
 
     assert.equal((await b.post('/done', { ...fields, undo: '1' })).status, 303);
     assert.equal(await Completion.countDocuments({ chore: chore._id }), 0);
@@ -228,7 +228,7 @@ test('"anyone" chores go to whoever did them, once per day', async () => {
     const b = await newHouse('anyone');
     const mia = await addPerson(b, 'Mia', 'pink');
     const sam = await addPerson(b, 'Sam', 'blue');
-    await b.post('/chores', { name: 'Tidy up', repeat: 'days', days: ['0', '1', '2', '3', '4', '5', '6'], stars: '2' });
+    await b.post('/chores', { name: 'Tidy up', repeat: 'days', days: ['0', '1', '2', '3', '4', '5', '6'], points: '2' });
     const chore = await models().Chore.findOne({ name: 'Tidy up' }).lean();
     assert.match((await b.get('/')).text, /Who did it\?|aria-label="Who did it\?"/);
 
@@ -269,15 +269,15 @@ test('a one-off chore disappears after it is done and is not counted twice', asy
     assert.doesNotMatch((await b.get('/')).text, /Plants/);
 });
 
-test('deleting a chore keeps the stars it earned; deleting a person removes theirs', async () => {
+test('deleting a chore keeps the points it earned; deleting a person removes theirs', async () => {
     const b = await newHouse('deleter');
     const mia = await addPerson(b, 'Mia', 'pink');
-    await b.post('/chores', { name: 'Bed', people: String(mia._id), repeat: 'days', days: ['0', '1', '2', '3', '4', '5', '6'], stars: '2' });
+    await b.post('/chores', { name: 'Bed', people: String(mia._id), repeat: 'days', days: ['0', '1', '2', '3', '4', '5', '6'], points: '2' });
     const chore = await models().Chore.findOne({ name: 'Bed' }).lean();
     await b.post('/done', { chore: String(chore._id), person: String(mia._id) });
 
     await b.post(`/chores/${chore._id}/delete`);
-    assert.match((await b.get('/stars')).text, /big-count[^]*?2/);
+    assert.match((await b.get('/points')).text, /big-count[^]*?2/);
     assert.equal(await models().Completion.countDocuments({ person: mia._id }), 1);
 
     await b.post(`/people/${mia._id}/delete`);
@@ -295,49 +295,49 @@ test('removing a person takes them off shared chores', async () => {
     assert.deepEqual(chore.people.map(String), [String(sam._id)]);
 });
 
-// ---------- stars and prizes ----------
+// ---------- points and rewards ----------
 
-test('earn stars, spend them on a prize, and be told when there are not enough', async () => {
+test('earn points, spend them on a reward, and be told when there are not enough', async () => {
     const b = await newHouse('shop');
     const mia = await addPerson(b, 'Mia', 'pink');
-    await b.post('/chores', { name: 'Big job', people: String(mia._id), repeat: 'days', days: ['0', '1', '2', '3', '4', '5', '6'], stars: '5' });
-    await b.post('/prizes', { name: 'Movie', cost: '5' });
-    await b.post('/prizes', { name: 'Trip', cost: '50' });
-    const [movie, trip] = [await models().Prize.findOne({ name: 'Movie' }).lean(), await models().Prize.findOne({ name: 'Trip' }).lean()];
+    await b.post('/chores', { name: 'Big job', people: String(mia._id), repeat: 'days', days: ['0', '1', '2', '3', '4', '5', '6'], points: '5' });
+    await b.post('/rewards', { name: 'Movie', cost: '5' });
+    await b.post('/rewards', { name: 'Trip', cost: '50' });
+    const [movie, trip] = [await models().Reward.findOne({ name: 'Movie' }).lean(), await models().Reward.findOne({ name: 'Trip' }).lean()];
     const chore = await models().Chore.findOne({ name: 'Big job' }).lean();
 
     const claims = () => models().Claim.countDocuments({ person: mia._id });
 
-    const broke = await b.post('/claim', { prize: String(movie._id), person: String(mia._id) });
+    const broke = await b.post('/claim', { reward: String(movie._id), person: String(mia._id) });
     assert.equal(broke.status, 302);
     assert.equal(await claims(), 0);
-    assert.match((await b.get('/stars')).text, /needs 5 more stars/);
+    assert.match((await b.get('/points')).text, /needs 5 more points/);
 
     await b.post('/done', { chore: String(chore._id), person: String(mia._id) });
-    await b.post('/claim', { prize: String(movie._id), person: String(mia._id) });
+    await b.post('/claim', { reward: String(movie._id), person: String(mia._id) });
     assert.equal(await claims(), 1);
     const claim = await models().Claim.findOne({ person: mia._id }).lean();
     assert.equal(claim.cost, 5);
-    assert.equal(claim.prizeName, 'Movie');
+    assert.equal(claim.rewardName, 'Movie');
 
-    // Balance is now zero, so the 50-star prize is out of reach and nothing more is spent.
-    await b.post('/claim', { prize: String(trip._id), person: String(mia._id) });
+    // Balance is now zero, so the 50-point reward is out of reach and nothing more is spent.
+    await b.post('/claim', { reward: String(trip._id), person: String(mia._id) });
     assert.equal(await claims(), 1);
 
-    // Give the stars back.
+    // Give the points back.
     await b.post(`/claims/${claim._id}/undo`);
     assert.equal(await claims(), 0);
 });
 
-test('prize forms check their input', async () => {
-    const b = await newHouse('prizes');
-    await b.post('/prizes', { name: '', cost: '5' });
-    await b.post('/prizes', { name: 'Free', cost: '0' });
-    await b.post('/prizes', { name: 'Odd', cost: 'lots' });
-    assert.equal(await models().Prize.countDocuments({}), 0);
+test('reward forms check their input', async () => {
+    const b = await newHouse('rewards');
+    await b.post('/rewards', { name: '', cost: '5' });
+    await b.post('/rewards', { name: 'Free', cost: '0' });
+    await b.post('/rewards', { name: 'Odd', cost: 'lots' });
+    assert.equal(await models().Reward.countDocuments({}), 0);
 });
 
-test('this-week stars start on Monday', async () => {
+test('this-week points start on Monday', async () => {
     const house = require('../services/house');
     const b = await newHouse('weekly');
     const mia = await addPerson(b, 'Mia', 'pink');
@@ -347,8 +347,8 @@ test('this-week stars start on Monday', async () => {
     const lastWeek = dates.addDays(dates.weekStart(key), -1);
     const { Completion } = models();
     const c = new (require('mongoose').Types.ObjectId)();
-    await Completion.create({ household: h._id, chore: c, choreName: 'a', person: mia._id, slot: String(mia._id), date: key, stars: 2 });
-    await Completion.create({ household: h._id, chore: c, choreName: 'a', person: mia._id, slot: String(mia._id), date: lastWeek, stars: 5 });
+    await Completion.create({ household: h._id, chore: c, choreName: 'a', person: mia._id, slot: String(mia._id), date: key, points: 2 });
+    await Completion.create({ household: h._id, chore: c, choreName: 'a', person: mia._id, slot: String(mia._id), date: lastWeek, points: 5 });
     const totals = await house.balances(h, key, [house.plainPerson(mia)]);
     assert.deepEqual(totals.get(String(mia._id)), { earned: 7, spent: 0, balance: 7, week: 2 });
 });
@@ -389,8 +389,8 @@ test('with a PIN, changes need it; checking chores off and looking do not', asyn
     }
     assert.equal((await b.post('/people', { name: 'Intruder' })).status, 302);
     assert.equal(await models().Person.countDocuments({ name: 'Intruder' }), 0);
-    assert.equal((await b.post('/prizes', { name: 'Free stuff', cost: '1' })).status, 302);
-    assert.equal(await models().Prize.countDocuments({ name: 'Free stuff' }), 0);
+    assert.equal((await b.post('/rewards', { name: 'Free stuff', cost: '1' })).status, 302);
+    assert.equal(await models().Reward.countDocuments({ name: 'Free stuff' }), 0);
 
     // Looking and ticking are open to everyone.
     assert.equal((await b.get('/')).status, 200);
@@ -400,24 +400,56 @@ test('with a PIN, changes need it; checking chores off and looking do not', asyn
     assert.equal(await models().Completion.countDocuments({ chore: chore._id }), 1);
 });
 
-test('spending stars needs the PIN', async () => {
+test('claiming needs no PIN, but handing over and undoing do', async () => {
     const b = await newHouse('pinspend');
     const mia = await addPerson(b, 'Mia', 'pink');
-    await b.post('/prizes', { name: 'Treat', cost: '1' });
+    await b.post('/rewards', { name: 'Treat', cost: '1' });
     await b.post('/chores', { name: 'Bed', people: String(mia._id), repeat: 'days', days: ['0', '1', '2', '3', '4', '5', '6'] });
     const chore = await models().Chore.findOne({ name: 'Bed' }).lean();
-    const prize = await models().Prize.findOne({ name: 'Treat' }).lean();
+    const reward = await models().Reward.findOne({ name: 'Treat' }).lean();
     await b.post('/done', { chore: String(chore._id), person: String(mia._id) });
     await b.post('/settings/pin', { pin: '1357' });
     await b.post('/lock', { next: '/' });
 
-    const r = await b.post('/claim', { prize: String(prize._id), person: String(mia._id) });
-    assert.match(r.location, /^\/unlock/);
-    assert.equal(await models().Claim.countDocuments({ person: mia._id }), 0);
+    await b.post('/claim', { reward: String(reward._id), person: String(mia._id) });
+    const claim = await models().Claim.findOne({ person: mia._id }).lean();
+    assert.equal(claim.status, 'new');
+    assert.match((await b.get('/points')).text, /class="badge">1</);
 
-    assert.equal((await b.post('/unlock', { pin: '1357', next: '/stars' })).status, 302);
-    await b.post('/claim', { prize: String(prize._id), person: String(mia._id) });
-    assert.equal(await models().Claim.countDocuments({ person: mia._id }), 1);
+    const locked = await b.post(`/claims/${claim._id}/given`);
+    assert.match(locked.location, /^\/unlock/);
+    assert.equal((await models().Claim.findById(claim._id).lean()).status, 'new');
+    assert.match((await b.post(`/claims/${claim._id}/undo`)).location, /^\/unlock/);
+
+    assert.equal((await b.post('/unlock', { pin: '1357', next: '/points' })).status, 302);
+    await b.post(`/claims/${claim._id}/given`);
+    assert.equal((await models().Claim.findById(claim._id).lean()).status, 'given');
+    assert.doesNotMatch((await b.get('/points')).text, /class="badge"/);
+});
+
+test('claiming a reward emails the grown-ups who gave an address', async () => {
+    const mailer = require('../services/mailer');
+    const sent = [];
+    mailer.setTransportFactory(() => ({ sendMail: async (m) => { sent.push(m); }, close() {} }));
+    try {
+        await mailer.save({ host: 'smtp.example.com', port: '587', from: 'handled@example.com' });
+        const b = await newHouse('notify');
+        const mia = await addPerson(b, 'Mia', 'pink');
+        await b.post('/people', { name: 'Dad', color: 'green', grownUp: '1', email: 'Dad@Example.com' });
+        await b.post('/people', { name: 'Kid', color: 'blue', email: 'kid@example.com' });
+        await b.post('/rewards', { name: 'Treat', cost: '1' });
+        await b.post('/chores', { name: 'Bed', people: String(mia._id), repeat: 'days', days: ['0', '1', '2', '3', '4', '5', '6'] });
+        const chore = await models().Chore.findOne({ name: 'Bed' }).lean();
+        const reward = await models().Reward.findOne({ name: 'Treat' }).lean();
+        await b.post('/done', { chore: String(chore._id), person: String(mia._id) });
+        await b.post('/claim', { reward: String(reward._id), person: String(mia._id) });
+        await new Promise((r) => setTimeout(r, 100));
+        assert.equal(sent.length, 1);
+        assert.equal(sent[0].to, 'dad@example.com');
+        assert.match(sent[0].subject, /Mia claimed Treat/);
+    } finally {
+        mailer.setTransportFactory(null);
+    }
 });
 
 test('unlocking: wrong PIN, right PIN, lock again, and a lockout after too many guesses', async () => {
@@ -561,4 +593,22 @@ test('closing sign-ups stops new houses (the first one is always allowed)', asyn
     } finally {
         delete process.env.SIGNUPS;
     }
+});
+
+test('the 0.2.0 migration turns stars and prizes into points and rewards, and is safe to run twice', async () => {
+    const db = ctx.mongoose.connection.db;
+    const id = () => new ctx.mongoose.Types.ObjectId();
+    await db.collection('chores').insertOne({ name: 'Old', stars: 3 });
+    await db.collection('completions').insertOne({ choreName: 'Old', stars: 3 });
+    await db.collection('prizes').insertOne({ _id: id(), name: 'Old prize', cost: 4 });
+    await db.collection('claims').insertOne({ prizeName: 'Old prize', cost: 4 });
+    const migrations = require('../services/migrations');
+    await migrations.run(() => {});
+    await migrations.run(() => {});
+    assert.equal((await db.collection('chores').findOne({ name: 'Old' })).points, 3);
+    assert.equal((await db.collection('completions').findOne({ choreName: 'Old' })).points, 3);
+    assert.equal((await db.collection('rewards').findOne({ name: 'Old prize' })).cost, 4);
+    const claim = await db.collection('claims').findOne({ cost: 4 });
+    assert.equal(claim.rewardName, 'Old prize');
+    assert.equal(claim.status, 'given');
 });

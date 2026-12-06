@@ -1,27 +1,28 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en"<%- theme ? ' data-theme="' + theme + '"' : '' %>>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="<%= csrfToken %>">
-    <meta name="theme-color" content="#0a0a0a">
-    <title><%= title ? title + ' · ' : '' %><%= appName %></title>
+    <meta name="theme-color" content="<%= theme === 'dark' ? '#101010' : accentColor.light %>">
+    <title><%= title ? title + ' · ' : '' %><%= siteName %></title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icon.svg">
     <link rel="manifest" href="/site.webmanifest">
     <link rel="stylesheet" href="/css/main.css">
+    <style nonce="<%= cspNonce %>"><%- accentCss %></style>
 </head>
 <body class="<%= locals.bare ? 'bare' : '' %>">
 <% if (!locals.bare && household) { %>
 <header class="top">
-    <a class="brand" href="/" aria-label="<%= shortName %> home">
+    <a class="brand" href="/" aria-label="<%= siteName %> home">
         <img src="/favicon.svg" alt="" width="30" height="30">
-        <span><%= shortName %></span>
+        <span><%= siteName %></span>
     </a>
     <nav class="tabs" aria-label="Pages">
         <a href="/" class="<%= tab === 'today' ? 'on' : '' %>"><%- icon('today') %><span>Today</span></a>
         <a href="/chores" class="<%= tab === 'chores' ? 'on' : '' %>"><%- icon('chores') %><span>Chores</span></a>
-        <a href="/stars" class="<%= tab === 'stars' ? 'on' : '' %>"><%- icon('stars') %><span>Stars</span></a>
+        <a href="/points" class="<%= tab === 'points' ? 'on' : '' %>"><%- icon('points') %><span>Points</span><% if (waiting) { %><b class="badge"><%= waiting %></b><% } %></a>
         <a href="/people" class="<%= tab === 'people' ? 'on' : '' %>"><%- icon('people') %><span>People</span></a>
     </nav>
     <div class="tools">
@@ -36,6 +37,7 @@
                 <a class="icon-btn" href="/unlock?next=<%= encodeURIComponent(path) %>" title="Grown-ups: unlock" aria-label="Unlock for grown-ups"><%- icon('lock') %></a>
             <% } %>
         <% } %>
+        <% if (household.isAdmin) { %><a class="icon-btn <%= path.startsWith('/admin') ? 'on' : '' %>" href="/admin" title="Admin" aria-label="Admin"><%- icon('shield') %></a><% } %>
         <a class="icon-btn <%= tab === 'settings' ? 'on' : '' %>" href="/settings" title="Settings" aria-label="Settings"><%- icon('settings') %></a>
     </div>
 </header>

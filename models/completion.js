@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 
-// "This was done." One per chore, person and day. The chore's name and the stars are copied in, so history and the
-// star count survive the chore being renamed or deleted.
+// "This was done." One per chore, person and day. The chore's name and the points are copied in, so history and the
+// point count survive the chore being renamed or deleted.
 //   slot  the person's id, or 'any' for a chore anyone can do (only one person gets it done per day)
 // The unique index is what stops a double tap, or two phones at once, from counting a chore twice.
 const completionSchema = new mongoose.Schema({
@@ -11,7 +11,7 @@ const completionSchema = new mongoose.Schema({
     person: { type: mongoose.Schema.Types.ObjectId, ref: 'Person', required: true, index: true },
     slot: { type: String, required: true },
     date: { type: String, required: true },
-    stars: { type: Number, required: true, min: 0 }
+    points: { type: Number, required: true, min: 0 }
 }, { timestamps: true });
 
 completionSchema.index({ chore: 1, slot: 1, date: 1 }, { unique: true });

@@ -1,0 +1,13 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+    <h1>Log</h1>
+    <a class="btn ghost" href="/admin">Admin</a>
+</div>
+<% if (!entries.length) { %><section class="card center"><p class="muted">Nothing yet.</p></section><% } else { %>
+<ul class="list card">
+    <% entries.forEach((e) => { %>
+    <li><strong><%= e.action %></strong> <%= e.target %><span class="muted small"><%= e.by || 'system' %> · <%= new Date(e.at).toLocaleString() %><%= e.detail ? ' · ' + e.detail : '' %></span></li>
+    <% }) %>
+</ul>
+<% } %>
+<%- include('../partials/foot') %>

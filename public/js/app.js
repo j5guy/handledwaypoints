@@ -77,6 +77,18 @@
         syncWhen();
     }
 
+    // Admin > Directory: the preset buttons fill in the search boxes.
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('[data-preset]') : null;
+        if (!b) return;
+        var form = b.closest('form');
+        var presets = {};
+        try { presets = JSON.parse(form.getAttribute('data-presets') || '{}'); } catch (err) { presets = {}; }
+        var p = presets[b.getAttribute('data-preset')];
+        if (!p) return;
+        Object.keys(p).forEach(function (k) { if (form.elements[k]) form.elements[k].value = p[k]; });
+    });
+
     // Sign-up: start on the time zone this device is in.
     var zone = document.querySelector('select[data-detect-zone]');
     if (zone && window.Intl && Intl.DateTimeFormat) {

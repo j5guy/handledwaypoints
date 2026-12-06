@@ -1,0 +1,218 @@
+const express = require('express');
+const mongoose = require('mongoose');
+const bcrypt = require('bcrypt');
+const Household = require('../models/household');
+const Person = require('../models/person');
+const Chore = require('../models/chore');
+const Completion = require('../models/completion');
+const Claim = require('../models/claim');
+const Reward = require('../models/reward');
+const Settings = require('../models/settings');
+const accents = require('../config/accents');
+const dates = require('../services/dates');
+const siteSettings = require('../services/settings');
+const mailer = require('../services/mailer');
+const ldap = require('../services/ldap');
+const audit = require('../services/audit');
+const { requireAdmin } = require('../middleware/admin');
+
+const router = express.Router();
+router.use('/admin', requireAdmin);
+
+const back = (res, path = '/admin') => res.redirect(path);
+const str = (v, max) => String(v || '').trim().replace(/\s+/g, ' ').slice(0, max);
+
+// ---- Overview: a short list, one line each ----
+
+router.get('/admin', async (req, res) => {
+    const [houses, site, emailOn, ldapOn] = await Promise.all([
+        Household.countDocuments({}), siteSettings.get(), mailer.isConfigured(), ldap.isEnabled()
+    ]);
+    res.render('admin/index', { title: 'Admin', tab: '', houses, emailOn, ldapOn, signups: await siteSettings.signupsAllowed(houses), siteName: site.siteName });
+});
+
+// ---- Name and look ----
+
+router.get('/admin/look', (req, res) => res.render('admin/look', { title: 'Name and look', tab: '', accents }));
+
+router.post('/admin/look', async (req, res) => {
+    const siteName = str(req.body.siteName, 40);
+    const tagline = str(req.body.tagline, 80);
+    if (!siteName) { req.flash('error', 'The site needs a name.'); return back(res, '/admin/look'); }
+    const s = await Settings.get();
+    s.siteName = siteName;
+    s.tagline = tagline;
+    if (accents[req.body.accent]) s.accent = req.body.accent;
+    if (['system', 'light', 'dark'].includes(req.body.mode)) s.mode = req.body.mode;
+    await s.save();
+    await audit.record(req, 'look.update', siteName);
+    req.flash('ok', 'Saved.');
+    back(res, '/admin/look');
+});
+
+// ---- Sign-up ----
+
+router.get('/admin/signup', (req, res) => res.render('admin/signup', { title: 'Sign-up', tab: '', envClosed: String(process.env.SIGNUPS || '').toLowerCase() === 'closed', envUrl: process.env.PUBLIC_URL || '' }));
+
+router.post('/admin/signup', async (req, res) => {
+    const s = await Settings.get();
+    s.signupsOpen = req.body.signupsOpen === '1';
+    const tz = String(req.body.defaultTimezone || '');
+    s.defaultTimezone = dates.isTimeZone(tz) ? tz : '';
+    const url = String(req.body.publicUrl || '').trim().replace(/\/+$/, '');
+    if (url && !/^https?:\/\/[^\s]+$/i.test(url)) { req.flash('error', 'The site address should start with http:// or https://.'); return back(res, '/admin/signup'); }
+    s.publicUrl = url.slice(0, 200);
+    await s.save();
+    await audit.record(req, 'signup.update', s.signupsOpen ? 'open' : 'closed');
+    req.flash('ok', 'Saved.');
+    back(res, '/admin/signup');
+});
+
+// ---- Email ----
+
+const emailPage = async (res, extra = {}) => res.render('admin/email', { title: 'Email', tab: '', cfg: await mailer.formView(), errors: [], result: null, ...extra });
+
+router.get('/admin/email', (req, res) => emailPage(res));
+
+router.post('/admin/email', async (req, res) => {
+    const r = await mailer.save(req.body);
+    if (r.problems) {
+        const view = { ...(await mailer.formView()), host: str(req.body.host, 200), port: str(req.body.port, 6), user: str(req.body.user, 200), from: str(req.body.from, 200), secure: req.body.secure === '1' };
+        res.status(400);
+        return emailPage(res, { cfg: view, errors: r.problems });
+    }
+    await audit.record(req, 'email.update', str(req.body.host, 100));
+    req.flash('ok', 'Saved.');
+    back(res, '/admin/email');
+});
+
+router.post('/admin/email/test', async (req, res) => {
+    const to = str(req.body.to, 120);
+    let result;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) result = { ok: false, message: 'Type an email address to send to.' };
+    else {
+        try { await mailer.sendTest(to, (await siteSettings.get()).siteName); result = { ok: true, message: `Sent to ${to}.` }; } catch (err) { result = { ok: false, message: err.message }; }
+    }
+    emailPage(res, { result });
+});
+
+// ---- Directory (LDAP / Active Directory) ----
+
+const ldapPage = (extra) => ({ title: 'Directory', tab: '', presets: ldap.PRESETS, result: null, tried: null, errors: [], ...extra });
+
+router.get('/admin/directory', async (req, res) => res.render('admin/directory', ldapPage({ cfg: await ldap.settingsView() })));
+
+// The form as typed, with the stored password used when the box was left blank.
+async function formConfig(b) {
+    const cur = await ldap.getConfig();
+    return {
+        ...cur, url: str(b.url, 400), startTLS: b.startTLS === '1', verifyCertificate: b.verifyCertificate === '1', bindDN: str(b.bindDN, 400),
+        bindPassword: b.bindPassword ? String(b.bindPassword) : cur.bindPassword, searchBase: str(b.searchBase, 400),
+        searchFilter: str(b.searchFilter, 400) || cur.searchFilter, usernameAttribute: str(b.usernameAttribute, 60) || 'uid',
+        nameAttribute: str(b.nameAttribute, 60) || 'cn', emailAttribute: str(b.emailAttribute, 60) || 'mail', autoCreate: b.autoCreate === '1',
+        requiredGroup: str(b.requiredGroup, 400), adminGroup: str(b.adminGroup, 400)
+    };
+}
+
+const formView = (b, hasPassword) => ({
+    enabled: b.enabled === '1', url: String(b.url || ''), startTLS: b.startTLS === '1', verifyCertificate: b.verifyCertificate === '1', bindDN: String(b.bindDN || ''), hasPassword,
+    searchBase: String(b.searchBase || ''), searchFilter: String(b.searchFilter || ''), usernameAttribute: String(b.usernameAttribute || ''), nameAttribute: String(b.nameAttribute || ''),
+    emailAttribute: String(b.emailAttribute || ''), autoCreate: b.autoCreate === '1', requiredGroup: String(b.requiredGroup || ''), adminGroup: String(b.adminGroup || '')
+});
+
+router.post('/admin/directory', async (req, res) => {
+    const r = await ldap.saveConfig(req.body);
+    if (r.problems) {
+        const cur = await ldap.settingsView();
+        return res.status(400).render('admin/directory', ldapPage({ cfg: formView(req.body, cur.hasPassword), errors: r.problems }));
+    }
+    await audit.record(req, 'directory.update', req.body.enabled === '1' ? 'on' : 'off');
+    req.flash('ok', 'Saved.');
+    back(res, '/admin/directory');
+});
+
+router.post('/admin/directory/test', async (req, res) => {
+    const cfg = await formConfig(req.body);
+    const result = cfg.url ? await ldap.testConnection(cfg) : { ok: false, message: 'Enter the server address first.' };
+    const cur = await ldap.settingsView();
+    res.render('admin/directory', ldapPage({ cfg: formView(req.body, cur.hasPassword || !!req.body.bindPassword), result }));
+});
+
+router.post('/admin/directory/try', async (req, res) => {
+    const cfg = await formConfig(req.body);
+    const cur = await ldap.settingsView();
+    let tried;
+    if (!cfg.url || !cfg.searchBase) tried = { ok: false, message: 'Fill in the server address and the search base first.' };
+    else if (!req.body.tryUser || !req.body.tryPassword) tried = { ok: false, message: 'Type a name and password to try.' };
+    else tried = await ldap.tryLogin(String(req.body.tryUser).trim(), String(req.body.tryPassword), cfg);
+    res.render('admin/directory', ldapPage({ cfg: formView(req.body, cur.hasPassword || !!req.body.bindPassword), tried }));
+});
+
+// ---- Houses ----
+
+router.get('/admin/houses', async (req, res) => {
+    const houses = await Household.find({}).sort({ name: 1 }).select('name username authSource isAdmin createdAt').lean();
+    res.render('admin/houses', { title: 'Houses', tab: '', houses });
+});
+
+async function findHouse(req) {
+    if (!mongoose.isValidObjectId(req.params.id)) return null;
+    return Household.findById(req.params.id);
+}
+
+const missing = (res) => res.status(404).render('error', { title: 'Not found', message: 'There is no such house.' });
+
+router.get('/admin/houses/:id', async (req, res) => {
+    const h = await findHouse(req);
+    if (!h) return missing(res);
+    const [people, chores] = await Promise.all([Person.countDocuments({ household: h._id }), Chore.countDocuments({ household: h._id })]);
+    res.render('admin/house', { title: h.name, tab: '', h, people, chores, self: String(h._id) === String(req.household._id) });
+});
+
+// An administrator is never the last one removed, so Admin can always be reached.
+async function otherAdmins(h) { return Household.countDocuments({ isAdmin: true, _id: { $ne: h._id } }); }
+
+router.post('/admin/houses/:id/admin', async (req, res) => {
+    const h = await findHouse(req);
+    if (!h) return missing(res);
+    const make = req.body.admin === '1';
+    if (!make && h.isAdmin && (await otherAdmins(h)) === 0) { req.flash('error', 'There must be at least one administrator.'); return back(res, `/admin/houses/${h._id}`); }
+    h.isAdmin = make;
+    await h.save();
+    await audit.record(req, make ? 'house.admin-on' : 'house.admin-off', h.username);
+    req.flash('ok', make ? `${h.name} is an administrator.` : `${h.name} is no longer an administrator.`);
+    back(res, `/admin/houses/${h._id}`);
+});
+
+router.post('/admin/houses/:id/password', async (req, res) => {
+    const h = await findHouse(req);
+    if (!h) return missing(res);
+    const pw = String(req.body.password || '');
+    if (h.authSource === 'ldap') { req.flash('error', 'This house signs in with the directory.'); return back(res, `/admin/houses/${h._id}`); }
+    if (pw.length < 8 || pw.length > 200) { req.flash('error', 'A password needs at least 8 characters.'); return back(res, `/admin/houses/${h._id}`); }
+    h.passwordHash = await bcrypt.hash(pw, 12);
+    h.pinFails = 0;
+    h.pinLockUntil = null;
+    await h.save();
+    await audit.record(req, 'house.password', h.username);
+    req.flash('ok', 'New password set.');
+    back(res, `/admin/houses/${h._id}`);
+});
+
+router.post('/admin/houses/:id/delete', async (req, res) => {
+    const h = await findHouse(req);
+    if (!h) return missing(res);
+    if (String(h._id) === String(req.household._id)) { req.flash('error', 'You cannot remove the house you are signed in to.'); return back(res, `/admin/houses/${h._id}`); }
+    if (h.isAdmin && (await otherAdmins(h)) === 0) { req.flash('error', 'There must be at least one administrator.'); return back(res, `/admin/houses/${h._id}`); }
+    await Promise.all([Person, Chore, Completion, Claim, Reward].map((m) => m.deleteMany({ household: h._id })));
+    await h.deleteOne();
+    await audit.record(req, 'house.delete', h.username);
+    req.flash('ok', `Removed ${h.name}.`);
+    back(res, '/admin/houses');
+});
+
+// ---- Log ----
+
+router.get('/admin/log', async (req, res) => res.render('admin/log', { title: 'Log', tab: '', entries: await audit.recent(100) }));
+
+module.exports = router;

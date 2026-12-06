@@ -25,7 +25,7 @@ router.get('/chores/new', requireGrownUp, async (req, res) => {
     const people = await house.people(req.household);
     res.render('chores/form', {
         title: 'New chore', tab: 'chores', people, chore: null, error: null,
-        values: { name: '', stars: 1, people: [], mode: 'each', repeat: 'days', days: [0, 1, 2, 3, 4, 5, 6], date: house.today(req.household) }
+        values: { name: '', points: 1, people: [], mode: 'each', repeat: 'days', days: [0, 1, 2, 3, 4, 5, 6], date: house.today(req.household) }
     });
 });
 
@@ -64,7 +64,7 @@ router.post('/chores/:id/delete', requireGrownUp, async (req, res) => {
     const chore = await findChore(req);
     if (!chore) return notFound(res);
     await chore.deleteOne();
-    req.flash('ok', `Deleted ${chore.name}. Stars already earned stay.`);
+    req.flash('ok', `Deleted ${chore.name}. Points already earned stay.`);
     res.redirect('/chores');
 });
 
@@ -85,9 +85,9 @@ function parseForm(body, people) {
     const picked = [...new Set(list(body.people).filter((id) => ids.has(id)))];
     const repeat = body.repeat === 'once' ? 'once' : 'days';
     const days = [...new Set(list(body.days).map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
-    const stars = Math.min(10, Math.max(0, Math.round(Number(body.stars === undefined || body.stars === '' ? 1 : body.stars)) || 0));
+    const points = Math.min(100, Math.max(0, Math.round(Number(body.points === undefined || body.points === '' ? 1 : body.points)) || 0));
     const values = {
-        name: String(body.name || '').trim(), stars, people: picked, mode: body.mode === 'turns' ? 'turns' : 'each',
+        name: String(body.name || '').trim(), points, people: picked, mode: body.mode === 'turns' ? 'turns' : 'each',
         repeat, days, date: String(body.date || '')
     };
     const fail = (error) => ({ error, values });
@@ -100,7 +100,7 @@ function parseForm(body, people) {
     return {
         values,
         data: {
-            name: values.name, stars, people: picked, mode: picked.length > 1 ? values.mode : 'each', repeat,
+            name: values.name, points, people: picked, mode: picked.length > 1 ? values.mode : 'each', repeat,
             days: repeat === 'days' ? days : [], date: repeat === 'once' ? values.date : ''
         }
     };

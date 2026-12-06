@@ -20,10 +20,34 @@
     <button class="btn">Save</button>
 </form>
 
+<style nonce="<%= cspNonce %>"><% Object.keys(accents).forEach((k) => { %>.ac-<%= k %>{--pc:<%= accents[k].light %>}<% }) %></style>
+<form class="card stack" method="post" action="/settings/look">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <h2>Look</h2>
+    <fieldset>
+        <legend>Color</legend>
+        <div class="chips swatches">
+            <label class="chip plain"><input type="radio" name="accent" value="" <%= !household.accent ? 'checked' : '' %>><span>Site</span></label>
+            <% Object.keys(accents).forEach((k) => { %>
+            <label class="chip swatch ac-<%= k %>"><input type="radio" name="accent" value="<%= k %>" <%= household.accent === k ? 'checked' : '' %>><span class="dotc" title="<%= accents[k].label %>"></span></label>
+            <% }) %>
+        </div>
+    </fieldset>
+    <fieldset>
+        <legend>Light or dark</legend>
+        <div class="chips">
+            <% [['', 'Site'], ['light', 'Light'], ['dark', 'Dark']].forEach((m) => { %>
+            <label class="chip plain"><input type="radio" name="mode" value="<%= m[0] %>" <%= (household.mode || '') === m[0] ? 'checked' : '' %>><span><%= m[1] %></span></label>
+            <% }) %>
+        </div>
+    </fieldset>
+    <button class="btn">Save</button>
+</form>
+
 <form class="card stack" method="post" action="/settings/pin">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <h2>Grown-up PIN</h2>
-    <p class="muted"><%= hasPin ? 'On. Changing chores, people and prizes asks for it.' : 'Off. Anyone can change chores, people and prizes.' %></p>
+    <p class="muted"><%= hasPin ? 'On. Changing chores, people and rewards asks for it.' : 'Off. Anyone can change chores, people and rewards.' %></p>
     <label><%= hasPin ? 'New PIN' : 'PIN' %>
         <input class="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="8" autocomplete="off" placeholder="4 to 8 digits">
         <% if (hasPin) { %><span class="hint">Leave empty to turn the PIN off.</span><% } %>
@@ -31,6 +55,18 @@
     <button class="btn"><%= hasPin ? 'Save PIN' : 'Set PIN' %></button>
 </form>
 
+<% if (canReset && household.authSource === 'local') { %>
+<form class="card stack" method="post" action="/settings/email">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <h2>Email</h2>
+    <label>For password reset
+        <input name="email" type="email" value="<%= household.email %>" maxlength="120" autocapitalize="none">
+    </label>
+    <button class="btn">Save</button>
+</form>
+<% } %>
+
+<% if (household.authSource === 'local') { %>
 <form class="card stack" method="post" action="/settings/password">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <h2>Password</h2>
@@ -42,4 +78,5 @@
     </label>
     <button class="btn">Change password</button>
 </form>
+<% } %>
 <%- include('partials/foot') %>

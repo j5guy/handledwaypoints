@@ -8,6 +8,29 @@
 // `notes`: optional fuller write-up, [{ title, text }] — plain text, no HTML.
 module.exports = [
     {
+        version: 'v0.2.0',
+        highlights: [
+            'Stars are now points, and points buy rewards. Tap your face to claim one',
+            'Grown-ups are told when a reward is claimed, in the app and by email',
+            'Made for phones first, and still fine on a desktop browser',
+            'Admin: your own name, color and light or dark, plus email, sign-in with a directory, and houses'
+        ],
+        notes: [
+            {
+                title: 'Points and rewards',
+                text: 'Chores earn 1, 2, 3, 5 or 10 points. Grown-ups set rewards with a price. Anyone can claim one they can afford: the points are taken and the grown-ups are told. When it has been handed over, a grown-up taps Given. Your old stars and prizes carry over as points and rewards.'
+            },
+            {
+                title: 'Grown-ups',
+                text: 'In People, tick Grown-up on whoever is one and add an email if they want to be emailed about claims.'
+            },
+            {
+                title: 'Your own look',
+                text: 'Administrators can set the name, tagline, color and light or dark for the whole site. Every house can pick its own color and light or dark in Settings.'
+            }
+        ]
+    },
+    {
         version: 'v0.1.0',
         highlights: [
             'Today shows everyone\'s chores. Tap one when it is done',

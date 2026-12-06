@@ -12,9 +12,9 @@ const people = [
 ];
 const EVERY = [0, 1, 2, 3, 4, 5, 6];
 const chore = (over) => ({
-    id: 'c1', name: 'Dishes', stars: 1, people: [], mode: 'each', repeat: 'days', days: EVERY, date: '', startDate: '2026-11-01', ...over
+    id: 'c1', name: 'Dishes', points: 1, people: [], mode: 'each', repeat: 'days', days: EVERY, date: '', startDate: '2026-11-01', ...over
 });
-const done = (c, person, date, slot) => ({ id: `${c}-${person}-${date}`, chore: c, person, slot: slot || person, date, stars: 1 });
+const done = (c, person, date, slot) => ({ id: `${c}-${person}-${date}`, chore: c, person, slot: slot || person, date, points: 1 });
 
 test('dates: weekday, add, between, week start', () => {
     assert.equal(dates.weekday(SAT), 6);

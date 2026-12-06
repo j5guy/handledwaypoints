@@ -1,6 +1,6 @@
 # Handled Waypoints
 
-> Chores for the whole house. See what is on today, tap when it is done, earn stars.
+> Chores for the whole house. See what is on today, tap when it is done, earn points.
 
 Handled is a self-hosted chore tracker for a family or a shared house. It is built around one rule: **if a page
 takes more than a couple of words to explain, it is too complicated.**
@@ -9,7 +9,7 @@ takes more than a couple of words to explain, it is too complicated.**
 |---|---|
 | **Today** | Everyone's chores. Tap one when it's done. |
 | **Chores** | What needs doing, who does it, and when. |
-| **Stars** | Earn stars, spend them on prizes. |
+| **Points** | Earn points, claim rewards. |
 | **People** | Who lives here. |
 
 ## How it works
@@ -22,12 +22,11 @@ takes more than a couple of words to explain, it is too complicated.**
 - **Chores say what, who and when.**
   - *Who*: nobody picked means whoever gets to it first; several people means each of them, or take turns.
   - *When*: repeats on the days you pick, or just once (it stays on the list until someone does it).
-  - *Stars*: 1 to 5 for each time it is done.
-- **Stars buy prizes.** Make a prize list ("Pick the movie", 5 stars). Tap a face to spend that person's stars.
-- **Grown-up PIN (optional).** Set one in Settings and adding or changing chores, people and prizes (and spending
-  stars) asks for it first. Looking and checking chores off never does. Five wrong guesses lock the PIN for five
+  - *Points*: 1, 2, 3, 5 or 10 for each time it is done.
+- **Points buy rewards.** Make a reward list ("Pick the movie", 10 points). Tap your face to claim one; the grown-ups are told (on the Points tab and by email) and mark it given.
+- **Grown-up PIN (optional).** Set one in Settings and adding or changing chores, people and rewards asks for it first. Looking and checking chores off never does. Five wrong guesses lock the PIN for five
   minutes, across every device in the house.
-- **Wall tablet friendly.** Today and Stars quietly refresh every 30 seconds, so a chore ticked on a phone shows up
+- **Wall tablet friendly.** Today and Points quietly refresh every 30 seconds, so a chore ticked on a phone shows up
   on the kitchen tablet.
 
 ## Try it

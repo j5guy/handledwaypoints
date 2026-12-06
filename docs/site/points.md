@@ -1,25 +1,30 @@
 ---
-title: Stars and prizes
-summary: Earn stars, spend them on prizes.
+title: Points and rewards
+summary: Earn points, claim rewards.
 order: 4
 ---
 
-# Stars and prizes
+# Points and rewards
 
-Every chore done earns the stars it is worth. The **Stars** page shows what each person has, and how many they earned
+Every chore done earns the points it is worth. The **Points** page shows what each person has, and how many they earned
 since Monday.
 
-## Prizes
+## Rewards
 
-Under **Prizes**, add a name and a cost: "Pick the movie", 5. Each prize shows a face for everyone. A bright face can
-afford it; a dim face cannot yet. Tap a face to spend that person's stars.
+Under **Rewards**, add a name and a cost: "Pick the movie", 10. Each reward shows a face for everyone. A bright face can
+afford it; a dim face cannot yet. Tap your face to claim it. The points are taken straight away.
 
-Spent something by mistake? Under **Spent**, press **Undo** to give the stars back.
+## Telling the grown-ups
 
-If a [grown-up PIN](grown-ups) is set, spending stars asks for it. That is the "may I?" step.
+A claim shows up under **To give** and puts a number on the Points tab. Grown-ups who gave an
+[email address](grown-ups) in **People** also get an email, if the server can send email.
+
+When the reward has been handed over, a grown-up presses **Given**. Claimed by mistake? **Undo** gives the points back.
+
+If a [grown-up PIN](grown-ups) is set, claiming needs no PIN, but **Given**, **Undo**, and adding or removing rewards do.
 
 ## Good to know
 
-- Taking a check back on Today also takes the stars back.
-- Deleting a chore never removes stars already earned.
-- Removing a person removes their stars too.
+- Taking a check back on Today also takes the points back.
+- Deleting a chore never removes points already earned.
+- Removing a person removes their points too.

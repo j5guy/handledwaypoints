@@ -1,0 +1,29 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+    <h1><%= h.name %></h1>
+    <a class="btn ghost" href="/admin/houses">Houses</a>
+</div>
+<section class="card stack">
+    <p><strong><%= h.username %></strong><span class="muted"> · <%= h.authSource === 'ldap' ? 'signs in with the directory' : 'signs in with a password' %></span></p>
+    <p class="muted"><%= people %> people · <%= chores %> chores</p>
+    <form method="post" action="/admin/houses/<%= h._id %>/admin">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="admin" value="<%= h.isAdmin ? '0' : '1' %>">
+        <button class="btn ghost"><%= h.isAdmin ? 'Administrator: tap to remove' : 'Make an administrator' %></button>
+    </form>
+</section>
+<% if (h.authSource !== 'ldap') { %>
+<form class="card stack" method="post" action="/admin/houses/<%= h._id %>/password" autocomplete="off">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <h2>New password</h2>
+    <input name="password" type="password" autocomplete="new-password" minlength="8" aria-label="New password" required>
+    <button class="btn">Set password</button>
+</form>
+<% } %>
+<% if (!self) { %>
+<form class="center" method="post" action="/admin/houses/<%= h._id %>/delete" data-confirm="Remove <%= h.name %> and everything in it? This cannot be undone.">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button class="btn ghost danger">Remove this house</button>
+</form>
+<% } %>
+<%- include('../partials/foot') %>

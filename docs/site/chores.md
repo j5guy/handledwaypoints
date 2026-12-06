@@ -1,6 +1,6 @@
 ---
 title: Chores
-summary: What, who, when and stars.
+summary: What, who, when and points.
 order: 3
 ---
 
@@ -27,12 +27,12 @@ Turns count the days the chore actually happens, so a once-a-week chore still pa
 
 A repeating chore starts the day you make it. Nothing carries over: if it was not done, tomorrow starts clean.
 
-## Stars
+## Points
 
-1 to 5 stars each time it is done. See [Stars and prizes](stars).
+Pick how many points it is worth each time it is done: 1, 2, 3, 5 or 10. See [Points and rewards](points).
 
 ## Changing and deleting
 
-Open a chore from the list to change it. Deleting a chore keeps the stars it already earned.
+Open a chore from the list to change it. Deleting a chore keeps the points it already earned.
 
 If a [grown-up PIN](grown-ups) is set, adding and changing chores asks for it.

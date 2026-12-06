@@ -1,8 +1,8 @@
 <%- include('../partials/head') %>
 <%
     const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const starChoices = [1, 2, 3, 4, 5];
-    if (!starChoices.includes(values.stars)) starChoices.push(values.stars);
+    const pointChoices = [1, 2, 3, 5, 10];
+    if (!pointChoices.includes(values.points)) pointChoices.push(values.points);
     const picked = values.people || [];
     const action = chore ? '/chores/' + chore.id : '/chores';
 %>
@@ -58,10 +58,10 @@
     </fieldset>
 
     <fieldset>
-        <legend>Stars</legend>
+        <legend>Points</legend>
         <div class="chips">
-            <% starChoices.forEach((n) => { %>
-            <label class="chip plain"><input type="radio" name="stars" value="<%= n %>" <%= Number(values.stars) === n ? 'checked' : '' %>><span><%= n %></span></label>
+            <% pointChoices.forEach((n) => { %>
+            <label class="chip plain"><input type="radio" name="points" value="<%= n %>" <%= Number(values.points) === n ? 'checked' : '' %>><span><%= n %></span></label>
             <% }) %>
         </div>
     </fieldset>
@@ -72,7 +72,7 @@
 </form>
 
 <% if (chore) { %>
-<form method="post" action="/chores/<%= chore.id %>/delete" class="center" data-confirm="Delete this chore? Stars already earned stay.">
+<form method="post" action="/chores/<%= chore.id %>/delete" class="center" data-confirm="Delete this chore? Points already earned stay.">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <button class="btn danger ghost">Delete chore</button>
 </form>

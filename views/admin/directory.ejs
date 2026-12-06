@@ -1,0 +1,85 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+    <h1>Directory sign-in</h1>
+    <a class="btn ghost" href="/admin">Admin</a>
+</div>
+<p class="muted">People sign in with their LDAP or Active Directory name and password. A house is made for them the first time. Local houses keep working without the directory.</p>
+<% errors.forEach((e) => { %><p class="flash bad" role="alert"><%= e %></p><% }) %>
+<% if (result) { %><p class="flash <%= result.ok ? 'good' : 'bad' %>" role="status"><%= result.message %></p><% } %>
+<form method="post" action="/admin/directory" class="card stack" autocomplete="off" data-presets="<%= JSON.stringify(presets) %>">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label class="toggle"><input type="checkbox" name="enabled" value="1" <%= cfg.enabled ? 'checked' : '' %>><span>Sign in with the directory</span></label>
+
+    <h2>Server</h2>
+    <label>Address
+        <input name="url" value="<%= cfg.url %>" placeholder="ldaps://ldap.example.lan:636" autocapitalize="none">
+    </label>
+    <label class="toggle"><input type="checkbox" name="startTLS" value="1" <%= cfg.startTLS ? 'checked' : '' %>><span>Upgrade ldap:// with StartTLS</span></label>
+    <label class="toggle"><input type="checkbox" name="verifyCertificate" value="1" <%= cfg.verifyCertificate ? 'checked' : '' %>><span>Check the server's certificate</span></label>
+
+    <h2>Service account</h2>
+    <label>Bind DN
+        <input name="bindDN" value="<%= cfg.bindDN %>" placeholder="cn=svc,ou=services,dc=example,dc=lan" autocapitalize="none">
+    </label>
+    <label>Password
+        <input name="bindPassword" type="password" autocomplete="new-password" placeholder="<%= cfg.hasPassword ? 'Saved. Type to change' : '' %>">
+    </label>
+    <% if (cfg.hasPassword) { %><label class="toggle"><input type="checkbox" name="clearPassword" value="1"><span>Remove the saved password</span></label><% } %>
+
+    <h2>Finding people</h2>
+    <div class="chips">
+        <button type="button" class="btn ghost small" data-preset="openldap">OpenLDAP</button>
+        <button type="button" class="btn ghost small" data-preset="ad">Active Directory</button>
+        <button type="button" class="btn ghost small" data-preset="freeipa">FreeIPA</button>
+    </div>
+    <label>Search base
+        <input name="searchBase" value="<%= cfg.searchBase %>" placeholder="ou=people,dc=example,dc=lan" autocapitalize="none">
+    </label>
+    <label>Search filter
+        <input name="searchFilter" value="<%= cfg.searchFilter %>" autocapitalize="none">
+        <span class="hint">Must contain {{username}}.</span>
+    </label>
+    <label>Username from
+        <input name="usernameAttribute" value="<%= cfg.usernameAttribute %>" autocapitalize="none">
+    </label>
+    <label>Name from
+        <input name="nameAttribute" value="<%= cfg.nameAttribute %>" autocapitalize="none">
+    </label>
+    <label>Email from
+        <input name="emailAttribute" value="<%= cfg.emailAttribute %>" autocapitalize="none">
+    </label>
+
+    <h2>Who may</h2>
+    <label class="toggle"><input type="checkbox" name="autoCreate" value="1" <%= cfg.autoCreate ? 'checked' : '' %>><span>Make a house on first sign-in</span></label>
+    <label>Only this group (optional)
+        <input name="requiredGroup" value="<%= cfg.requiredGroup %>" autocapitalize="none">
+    </label>
+    <label>Administrators group (optional)
+        <input name="adminGroup" value="<%= cfg.adminGroup %>" autocapitalize="none">
+    </label>
+
+    <button class="btn">Save</button>
+    <button class="btn ghost" formaction="/admin/directory/test">Test connection</button>
+
+    <h2>Try a sign-in</h2>
+    <label>Name
+        <input name="tryUser" autocomplete="off" autocapitalize="none">
+    </label>
+    <label>Password
+        <input name="tryPassword" type="password" autocomplete="new-password">
+    </label>
+    <button class="btn ghost" formaction="/admin/directory/try">Try</button>
+    <% if (tried) { %>
+        <% if (!tried.ok) { %><p class="flash bad"><%= tried.message %><% if (tried.detail) { %><span class="small"> <%= tried.detail %></span><% } %></p>
+        <% } else { %>
+        <ul class="list">
+            <li><strong>Entry</strong><span class="muted small"><%= tried.profile.dn %></span></li>
+            <li><strong>Name here</strong><span class="muted small"><%= tried.profile.username %></span></li>
+            <li><strong>Allowed</strong><span class="muted small"><%= tried.profile.allowed ? 'Yes' : 'No: not in the required group' %></span></li>
+            <li><strong>Role</strong><span class="muted small"><%= tried.role %></span></li>
+            <li><strong>House</strong><span class="muted small"><%= tried.house %></span></li>
+        </ul>
+        <% } %>
+    <% } %>
+</form>
+<%- include('../partials/foot') %>

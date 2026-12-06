@@ -1,0 +1,20 @@
+<%- include('../partials/head', { bare: true }) %>
+<section class="welcome">
+    <h1>Forgot password</h1>
+</section>
+<% if (sent) { %>
+<section class="card narrow stack">
+    <p>If there is a house with that name or email, a link is on its way. It works for an hour.</p>
+    <a class="btn ghost" href="/signin">Back to sign in</a>
+</section>
+<% } else { %>
+<form class="card narrow stack" method="post" action="/forgot">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label>Sign-in name or email
+        <input name="who" autocomplete="username" autocapitalize="none" required autofocus>
+    </label>
+    <button class="btn big">Send link</button>
+    <p class="muted center"><a href="/signin">Back to sign in</a></p>
+</form>
+<% } %>
+<%- include('../partials/foot', { bare: true }) %>
