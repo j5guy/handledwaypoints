@@ -48,6 +48,17 @@ npm start
 | `PUBLIC_URL` | none | The address people use, e.g. `https://chores.example.com`. Needed for emailed links (password reset). Can also be set in Admin > Sign-up. |
 | `SIGNUPS` | open | `closed` stops new houses being made once the first exists. |
 
+## Deploy workflows
+
+A push to `test` runs `.gitea/workflows/test.yml` on the test server; a push to `master` runs `prod.yml` on the
+production server. Both run lint and the tests before restarting the `handledwaypoints` service. Each server needs its
+own `.env` in `/var/www/html/handledwaypoints`, made by hand.
+
+After the restart, `prod.yml` publishes the version in `package.json` from a clean clone: Gitea and GitHub releases,
+the `master` branch to GitHub, and container images. `scripts/publish-gate.sh` runs first and stops all publishing if a
+commit has the wrong author email, or a secret, a denylisted string or a blocked file is found. The secrets and the
+variable it needs are listed at the top of `prod.yml`.
+
 ## Health check
 
 `GET /healthz` returns `{ "ok": true, "version": "..." }`. The Docker image uses it for its health check.

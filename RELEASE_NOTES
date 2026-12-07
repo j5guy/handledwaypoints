@@ -1,6 +1,13 @@
 Handled Waypoints — Release Notes
 =================================
 
+0.7.1
+-----
+Production workflow.
+- `.gitea/workflows/prod.yml`: a push to `master` lints, tests and restarts the live service, then publishes from a clean clone (publish gate, Gitea and GitHub releases, GitHub push, Gitea and GHCR images).
+- `scripts/publish-gate.sh`, the same check the other apps use (the `pre-push` hook already called it).
+Upgrade: nothing to do.
+
 0.7.0
 -----
 History, calendar and reports.

@@ -8,6 +8,10 @@
 // `notes`: optional fuller write-up, [{ title, text }] — plain text, no HTML.
 module.exports = [
     {
+        version: 'v0.7.1',
+        highlights: ['Behind-the-scenes release setup; nothing changes in how you use Handled']
+    },
+    {
         version: 'v0.7.0',
         highlights: [
             'History: a calendar and a list of what you did, with chores coming up',
