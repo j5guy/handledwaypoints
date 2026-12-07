@@ -29,6 +29,10 @@
     </form>
 </div>
 
+<ul class="list card menu">
+    <li><a class="row" href="/history"><%- icon('calendar') %><span class="grow"><strong>History</strong><span class="muted small">What you did, and what is coming up</span></span><%- icon('next') %></a></li>
+</ul>
+
 <form class="card stack" method="post" action="/profile">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <h2>About you</h2>

@@ -8,6 +8,14 @@
 // `notes`: optional fuller write-up, [{ title, text }] — plain text, no HTML.
 module.exports = [
     {
+        version: 'v0.7.0',
+        highlights: [
+            'History: a calendar and a list of what you did, with chores coming up',
+            'Tap a day for the details of each chore',
+            'Administrators get Reports, with a spreadsheet download'
+        ]
+    },
+    {
         version: 'v0.6.0',
         highlights: [
             'Chores can repeat daily, on certain days, weekly or monthly',

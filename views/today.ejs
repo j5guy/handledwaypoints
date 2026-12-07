@@ -5,6 +5,7 @@
 %>
 <div class="page-head">
     <h1><%= dateLabel %></h1>
+    <a class="icon-btn" href="/history" title="History and calendar" aria-label="History and calendar"><%- icon('calendar') %></a>
     <% if (allItems) { %>
         <p class="muted"><%= allDone === allItems ? 'Everything is done.' : (allItems - allDone) + ' left today' %></p>
     <% } %>

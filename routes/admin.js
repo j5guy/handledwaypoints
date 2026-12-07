@@ -17,6 +17,7 @@ const siteSettings = require('../services/settings');
 const mailer = require('../services/mailer');
 const ldap = require('../services/ldap');
 const audit = require('../services/audit');
+const reports = require('../services/reports');
 const { requireAdmin } = require('../middleware/admin');
 
 const router = express.Router();
@@ -32,6 +33,23 @@ router.get('/admin', async (req, res) => {
         Household.countDocuments({}), siteSettings.get(), mailer.isConfigured(), ldap.isEnabled()
     ]);
     res.render('admin/index', { title: 'Admin', tab: '', houses, pending: await DirectoryUser.countDocuments({ status: 'pending' }), emailOn, ldapOn, signups: await siteSettings.signupsAllowed(houses), siteName: site.siteName });
+});
+
+// ---- Reports: how much is getting done ----
+
+router.get('/admin/reports', async (req, res) => {
+    const range = reports.RANGES[req.query.range] ? String(req.query.range) : '30';
+    const houseId = mongoose.isValidObjectId(req.query.house) ? await Household.findById(req.query.house) : null;
+    const [overview, houseList] = await Promise.all([reports.overview(range), Household.find({}).sort({ name: 1 }).select('name').lean()]);
+    const detail = houseId ? await reports.houseReport(houseId, range) : null;
+    res.render('admin/reports', { title: 'Reports', tab: '', ranges: reports.RANGES, range, overview, houseList, chosen: houseId, detail });
+});
+
+router.get('/admin/reports.csv', async (req, res) => {
+    const range = reports.RANGES[req.query.range] ? String(req.query.range) : '30';
+    const id = mongoose.isValidObjectId(req.query.house) ? req.query.house : '';
+    res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="chores-report.csv"', 'X-Content-Type-Options': 'nosniff' });
+    res.send(await reports.csv(id, range));
 });
 
 // ---- Name and look ----

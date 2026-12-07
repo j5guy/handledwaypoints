@@ -1,0 +1,100 @@
+<%- include('partials/head') %>
+<div class="page-head">
+    <h1>History</h1>
+    <% if (who) { %>
+    <div class="chips seg">
+        <a class="chip plain <%= view === 'calendar' ? 'on' : '' %>" href="/history?person=<%= who.id %>&view=calendar"><span>Calendar</span></a>
+        <a class="chip plain <%= view === 'list' ? 'on' : '' %>" href="/history?person=<%= who.id %>&view=list"><span>List</span></a>
+    </div>
+    <% } %>
+</div>
+
+<% if (!who) { %>
+<section class="card center"><p class="muted">Add <a href="/people">people</a> first.</p></section>
+<% } else { %>
+
+<% if (people.length > 1) { %>
+<div class="chips whochips" aria-label="Whose history">
+    <% people.forEach((p) => { %>
+    <a class="chip pc-<%= p.color %> <%= p.id === who.id ? 'on' : '' %>" href="/history?person=<%= p.id %>&view=<%= view %>"><span class="avatar sm"><%- face(p) %></span><span><%= p.name %></span></a>
+    <% }) %>
+</div>
+<% } %>
+
+<section class="statrow">
+    <div class="stat card"><strong><%- icon('points') %><%= totals.balance %></strong><span class="muted small">to spend</span></div>
+    <div class="stat card"><strong><%= totals.week %></strong><span class="muted small">points this week</span></div>
+    <div class="stat card"><strong><%= totals.earned %></strong><span class="muted small">earned in all</span></div>
+</section>
+
+<% if (view === 'list') { %>
+    <% if (!list.groups.length) { %>
+    <section class="card center"><p class="muted">Nothing done yet.</p></section>
+    <% } %>
+    <% list.groups.forEach((g) => { %>
+    <section class="card histday">
+        <header><h2><%= g.label %></h2><span class="worth"><%- icon('points') %><%= g.points %></span></header>
+        <ul class="list">
+            <% g.items.forEach((i) => { %>
+            <li class="row"><%- icon('check') %><span class="grow"><strong><%= i.name %></strong><span class="muted small"><%= i.time %></span></span><span class="worth"><%- icon('points') %><%= i.points %></span></li>
+            <% }) %>
+        </ul>
+    </section>
+    <% }) %>
+    <% if (list.more) { %><p class="center"><a class="btn ghost" href="/history?person=<%= who.id %>&view=list&before=<%= list.next %>">Older</a></p><% } %>
+<% } else { %>
+    <section class="card calcard">
+        <header class="calhead">
+            <a class="icon-btn" href="/history?person=<%= who.id %>&view=calendar&m=<%= cal.prev %>" aria-label="Previous month"><span class="flip"><%- icon('next') %></span></a>
+            <h2><%= cal.label %></h2>
+            <a class="icon-btn" href="/history?person=<%= who.id %>&view=calendar&m=<%= cal.next %>" aria-label="Next month"><%- icon('next') %></a>
+        </header>
+        <p class="muted small center"><%= cal.stats.done %> done · <%= cal.stats.points %> points<%= cal.stats.missed ? ' · ' + cal.stats.missed + ' not done' : '' %>
+            <% if (cal.ym !== cal.today.slice(0, 7)) { %> · <a href="/history?person=<%= who.id %>&view=calendar">This month</a><% } %></p>
+        <div class="cal pc-<%= who.color %>" role="grid">
+            <% weekdays.forEach((w) => { %><div class="calwd" role="columnheader"><%= w %></div><% }) %>
+            <% cal.weeks.forEach((week) => { week.forEach((d) => { %>
+                <% if (d.items.length) { %>
+                <button type="button" class="calday <%= d.inMonth ? '' : 'out' %> <%= d.isToday ? 'today' : '' %>" data-open="day-<%= d.key %>" aria-label="<%= d.label %>, <%= d.items.length %> chores">
+                    <span class="n"><%= d.n %></span>
+                    <span class="chipsrow">
+                        <% d.items.slice(0, 3).forEach((i) => { %><span class="calchip <%= i.status %>"><span class="t"><%= i.name %></span></span><% }) %>
+                        <% if (d.items.length > 3) { %><span class="more">+<%= d.items.length - 3 %></span><% } %>
+                    </span>
+                </button>
+                <% } else { %>
+                <div class="calday empty <%= d.inMonth ? '' : 'out' %> <%= d.isToday ? 'today' : '' %>"><span class="n"><%= d.n %></span></div>
+                <% } %>
+            <% }) }) %>
+        </div>
+        <p class="legend small muted"><span class="calchip done"><span class="t">Done</span></span> <span class="calchip todo"><span class="t">Today</span></span> <span class="calchip upcoming"><span class="t">Coming up</span></span> <span class="calchip missed"><span class="t">Not done</span></span></p>
+    </section>
+
+    <% cal.weeks.forEach((week) => { week.forEach((d) => { if (!d.items.length) return; %>
+    <dialog class="popup" id="day-<%= d.key %>" aria-label="<%= d.label %>">
+        <div class="stack">
+            <div class="dirHead"><strong class="grow"><%= d.label %></strong><button type="button" class="btn ghost small" data-close>Close</button></div>
+            <ul class="list">
+                <% d.items.forEach((i) => { %>
+                <li class="stack daycard">
+                    <div class="row">
+                        <span class="calchip <%= i.status %>"><span class="t"><%= i.text %></span></span>
+                        <strong class="grow"><%= i.name %></strong>
+                        <% if (i.points) { %><span class="worth"><%- icon('points') %><%= i.points %></span><% } %>
+                    </div>
+                    <% if (i.detail) { %>
+                    <dl class="facts">
+                        <dt>Repeats</dt><dd><%= i.detail.repeat %></dd>
+                        <dt>For</dt><dd><%= i.detail.who %></dd>
+                        <% if (i.status !== 'done') { %><dt>When</dt><dd><%= i.detail.due %></dd><% } %>
+                    </dl>
+                    <% } else { %><p class="muted small">This chore has been removed.</p><% } %>
+                </li>
+                <% }) %>
+            </ul>
+        </div>
+    </dialog>
+    <% }) }) %>
+<% } %>
+<% } %>
+<%- include('partials/foot') %>

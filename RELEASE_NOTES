@@ -1,6 +1,14 @@
 Handled Waypoints — Release Notes
 =================================
 
+0.7.0
+-----
+History, calendar and reports.
+- `/history` (`routes/history.js`, `services/history.js`): a person's month calendar and list. The calendar runs `schedule.buildDay` for every day of the grid, so upcoming chores match Today; done items come from saved completions (deleted chores still show), missed ones from the chores as they are now. Weekly/monthly chores done earlier in the period are not missed. Tapping a day opens a `<dialog>` card with repeat, who, due time and points. Phones show dots. Linked from Today (calendar button) and Profile.
+- Admin > Reports (`services/reports.js`): every house for 7/30/90/365 days (done, points earned, spent, people, chores); open a house for per-person done, on-time %, earned, spent, top chores and a per-day chart (`<meter>`), and `/admin/reports.csv` (cells starting with = + - @ are quoted so spreadsheets do not run them).
+- `dates.MONTH_NAMES`. Tests: 90 (`test/history.test.js`).
+Upgrade: nothing to do.
+
 0.6.0
 -----
 How often a chore can be done, and points chosen when done.

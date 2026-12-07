@@ -6,6 +6,8 @@ const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frid
 const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
 const KEY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 function isDayKey(value) {
@@ -83,4 +85,4 @@ function clock(hhmm) {
     return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
 }
 
-module.exports = { minutesOfDay, clock, DAY_NAMES, DAY_SHORT, isDayKey, dayKey, isTimeZone, weekday, addDays, daysBetween, weekStart, monthStart, longDate, shortDate };
+module.exports = { minutesOfDay, clock, DAY_NAMES, DAY_SHORT, isDayKey, dayKey, isTimeZone, weekday, addDays, daysBetween, weekStart, monthStart, MONTH_NAMES, longDate, shortDate };

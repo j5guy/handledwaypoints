@@ -100,6 +100,7 @@ function createApp() {
     app.use(require('./routes/settings'));
     app.use(require('./routes/profile'));
     app.use(require('./routes/requests'));
+    app.use(require('./routes/history'));
     app.use(require('./routes/admin'));
     app.use(require('./routes/misc'));
 

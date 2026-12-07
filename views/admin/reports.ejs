@@ -1,0 +1,70 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+    <h1>Reports</h1>
+    <a class="btn ghost" href="/admin">Admin</a>
+</div>
+
+<div class="chips seg">
+    <% Object.keys(ranges).forEach((r) => { %>
+    <a class="chip plain <%= r === range ? 'on' : '' %>" href="/admin/reports?range=<%= r %><%= chosen ? '&house=' + chosen._id : '' %>"><span><%= ranges[r] %></span></a>
+    <% }) %>
+</div>
+
+<section class="statrow">
+    <div class="stat card"><strong><%= overview.totals.done %></strong><span class="muted small">chores done</span></div>
+    <div class="stat card"><strong><%= overview.totals.earned %></strong><span class="muted small">points earned</span></div>
+    <div class="stat card"><strong><%= overview.totals.spent %></strong><span class="muted small">spent on rewards</span></div>
+</section>
+
+<section class="card tablecard">
+    <table class="data-table">
+        <thead><tr><th>House</th><th class="num">Done</th><th class="num hide-sm">Points</th><th class="num hide-sm">People</th><th class="num hide-sm">Chores</th></tr></thead>
+        <tbody>
+            <% overview.rows.forEach((r) => { %>
+            <tr>
+                <td><a href="/admin/reports?range=<%= range %>&house=<%= r.id %>"><strong><%= r.name %></strong></a><span class="muted small"><%= r.claims %> rewards claimed · <%= r.active %> active</span></td>
+                <td class="num"><%= r.done %></td>
+                <td class="num hide-sm"><%= r.earned %></td>
+                <td class="num hide-sm"><%= r.people %></td>
+                <td class="num hide-sm"><%= r.chores %></td>
+            </tr>
+            <% }) %>
+        </tbody>
+    </table>
+</section>
+
+<% if (chosen && detail) { %>
+<h2 class="group-title"><%= chosen.name %></h2>
+<section class="card tablecard">
+    <table class="data-table">
+        <thead><tr><th>Person</th><th class="num">Done</th><th class="num">On time</th><th class="num hide-sm">Earned</th><th class="num hide-sm">Spent</th></tr></thead>
+        <tbody>
+            <% if (!detail.people.length) { %><tr><td colspan="5" class="muted">No people yet.</td></tr><% } %>
+            <% detail.people.forEach((p) => { %>
+            <tr>
+                <td><strong><%= p.name %></strong><span class="muted small"><%= p.top || 'Nothing done in this time' %></span></td>
+                <td class="num"><%= p.done %></td>
+                <td class="num"><%= p.rate === null ? '-' : p.rate + '%' %></td>
+                <td class="num hide-sm"><%= p.earned %></td>
+                <td class="num hide-sm"><%= p.spent %></td>
+            </tr>
+            <% }) %>
+        </tbody>
+    </table>
+    <p class="hint">On time is the share of what was on their list that got done, judged by the chores as they are now.</p>
+</section>
+
+<section class="card stack">
+    <h2>Done each day</h2>
+    <ul class="bars">
+        <% detail.chart.forEach((d) => { %>
+        <li><span class="small muted"><%= d.label %></span><meter min="0" max="<%= detail.chartMax %>" value="<%= d.n %>"></meter><span class="small"><%= d.n %></span></li>
+        <% }) %>
+    </ul>
+</section>
+<% } else { %>
+<p class="hint">Open a house for the people in it.</p>
+<% } %>
+
+<p class="center"><a class="btn ghost" href="/admin/reports.csv?range=<%= range %><%= chosen ? '&house=' + chosen._id : '' %>">Download as a spreadsheet (CSV)</a></p>
+<%- include('../partials/foot') %>

@@ -734,3 +734,110 @@ dialog.popup {
     box-shadow: var(--shadow);
     &::backdrop { background: rgba(0, 0, 0, 0.55); }
 }
+
+// ---------- History and reports ----------
+
+a.chip { display: inline-flex; text-decoration: none; color: inherit; }
+.chip.on { border-color: var(--pc, var(--accent)); background: color-mix(in srgb, var(--pc, var(--accent)) 16%, var(--card)); }
+.chips.seg { gap: 0.4rem; }
+.whochips { margin-bottom: 0.9rem; }
+.flip { display: inline-flex; transform: scaleX(-1); }
+
+.statrow {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin: 0.9rem 0;
+
+    .stat { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0.7rem 0.4rem; gap: 0.1rem; }
+    .stat strong { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 1.4rem; }
+}
+
+.histday {
+    margin-bottom: 0.8rem;
+    header { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+    h2 { margin: 0; font-size: 1.05rem; }
+}
+
+.calcard { padding: 0.8rem; }
+.calhead { display: flex; align-items: center; justify-content: space-between; h2 { margin: 0; font-size: 1.15rem; } }
+.cal {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+    margin-top: 0.6rem;
+}
+.calwd { text-align: center; color: var(--muted); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; padding: 0.2rem 0; }
+.calday {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
+    min-height: 58px;
+    padding: 4px;
+    border: 1px solid var(--soft);
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    overflow: hidden;
+
+    .n { font-size: 0.8rem; font-weight: 700; }
+    &.out { opacity: 0.45; }
+    &.today { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+    &.empty { cursor: default; }
+}
+button.calday { cursor: pointer; &:hover { border-color: var(--pc, var(--accent)); } &:focus-visible { outline: 3px solid var(--line); outline-offset: 1px; } }
+.chipsrow { display: flex; flex-direction: column; gap: 2px; min-width: 0; .more { font-size: 0.7rem; color: var(--muted); } }
+
+.calchip {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    padding: 1px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.35;
+    white-space: nowrap;
+
+    .t { overflow: hidden; text-overflow: ellipsis; }
+    &.done { background: var(--pc, var(--good)); border-color: var(--pc, var(--good)); color: var(--pc-ink, #fff); }
+    &.covered { border-style: dotted; }
+    &.todo { border: 2px solid var(--accent); }
+    &.upcoming, &.anyone { border-style: dashed; background: transparent; }
+    &.missed { border-color: var(--bad); color: var(--bad); }
+}
+.legend { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.7rem; }
+
+@media (max-width: 640px) {
+    // On a phone each chore is a dot; tap the day to read them.
+    .calday .calchip { width: 10px; height: 10px; padding: 0; border-radius: 50%; .t { display: none; } }
+    .calday .chipsrow { flex-direction: row; flex-wrap: wrap; gap: 3px; }
+    .calday { min-height: 52px; }
+}
+
+.daycard { padding: 0.5rem 0; }
+.facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.15rem 0.8rem;
+    margin: 0;
+    font-size: 0.9rem;
+    dt { color: var(--muted); }
+    dd { margin: 0; }
+}
+
+.bars {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    li { display: grid; grid-template-columns: 5.5rem 1fr 2rem; align-items: center; gap: 0.5rem; }
+    meter { width: 100%; height: 14px; }
+}
+.data-table th.num { text-align: right; }
