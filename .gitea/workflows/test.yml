@@ -42,8 +42,12 @@ jobs:
             # while it is untracked so the pull can bring in the committed copy.
             git -C "${{ env.WEB_DIR }}" ls-files --error-unmatch package-lock.json >/dev/null 2>&1 \
               || rm -f "${{ env.WEB_DIR }}/package-lock.json"
-            git -C "${{ env.WEB_DIR }}" reset --hard HEAD
-            git -C "${{ env.WEB_DIR }}" pull
+            # Fetch and reset instead of `git pull`: history was rewritten once (force-push), and a plain pull
+            # stops on divergent branches. This server never commits, so test is always origin's.
+            # reset --hard leaves untracked files such as .env alone.
+            git -C "${{ env.WEB_DIR }}" fetch origin test
+            git -C "${{ env.WEB_DIR }}" checkout -B test origin/test
+            git -C "${{ env.WEB_DIR }}" reset --hard origin/test
           else
             mkdir -p "${{ env.WEB_DIR }}"
             git clone -b test "${{ env.REPO_URL }}" "${{ env.WEB_DIR }}"
